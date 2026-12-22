@@ -21,7 +21,8 @@
         "quiz"
       ],
       "font": "\"Helvetica Neue\", Arial, \"Noto Sans\"",
-      "complete": true
+      "complete": true,
+      "fallback": true
     }
   ]
 }

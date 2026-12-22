@@ -37,11 +37,12 @@ function update(change) {
   return done;
 }
 
-/** Load the list of languages, then the interface in `saved`, else in what the browser prefers, else in the original. */
+/** Load the list of languages, then the interface in `saved`, else in the device's language, which is the first one the browser
+    prefers. A device in a language the game does not have gets the one marked `fallback`. */
 export async function start(saved, preferred = navigator.languages) {
   ({ languages } = await json(`${FOLDER}index.json`));
   const named = (tag) => languages.find(({ id }) => id === tag) ?? languages.find(({ id }) => id === tag?.split('-')[0]);
-  await update({ language: [saved, ...preferred].map(named).find(Boolean) ?? languages[0] });
+  await update({ language: named(saved) ?? named(preferred[0]) ?? languages.find(({ fallback }) => fallback) ?? languages[0] });
   return languages;
 }
 

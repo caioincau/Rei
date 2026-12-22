@@ -31,10 +31,10 @@ const ja = { ...real('data/lang/ja.json'), ...real('data/lang/ja-ui.json') };
 const ds = real('data/lang/ja-ds.json');
 
 const tests = {
-  async 'the first visit follows the browser, later ones the choice'() {
+  async 'the first visit follows the device, in English when the game lacks its language, later ones the choice'() {
     for (const [saved, browser, expected] of [
-      [undefined, ['en-GB', 'ja'], 'en'], [null, ['fr', 'ja-JP'], 'ja'], [null, ['fr-CA', 'de'], 'ja'], [undefined, [], 'ja'],
-      ['ja', ['en'], 'ja'], ['gone', ['en'], 'en'],
+      [undefined, ['en-GB', 'ja'], 'en'], [null, ['ja-JP', 'en'], 'ja'], [null, ['fr', 'ja-JP'], 'en'], [null, ['fr-CA', 'de'], 'en'], [undefined, [], 'en'],
+      ['ja', ['en'], 'ja'], ['en', ['ja'], 'en'], ['gone', ['ja'], 'ja'],
     ]) {
       await start(saved, browser);
       assert.equal(language().id, expected, `${saved} ${browser}`);

@@ -6,7 +6,7 @@ December 22, 2026. The page in front of the game: `web/index.html` (`#start`), `
 
 ## What is on it
 
-- **Title screen:** the game's title picture behind the whole page, the logo with "Master Edition" as one more row, Play, the links to the three sections, and the language. The open list of languages is made of the same plates (`appearance: base-select`: Chrome, Edge, Safari 27 and the apps). Firefox opens the system's own list.
+- **Title screen:** the game's title picture behind the whole page, the logo with "Master Edition" as one more row, Play, the links to the three sections, and the language. The open list of languages is made of the same plates (`appearance: base-select`: Chrome, Edge, Safari 27 and the apps). Firefox opens the system's own list. The first visit is in Japanese when the device is, else in English; a choice in the list is kept. The page asks browsers not to translate it, or Chrome offers to on every visit.
 - **About:** what the game is; what comes from the PC (2001), PS2 (2003) and DS (2008) versions, each with a picture of the running game; the totals; how it was built; what is new.
 - **How to play:** the seven buttons of her room on the game's command bar, the week, Angels, the ending, money, saving, and a table of the controls for mouse, keyboard and touch.
 - **Downloads:** Windows, Mac and Android, each a link to the newest release's file, with what it needs and how to get past the warning about the missing signature (`notes/apps.md`). The sizes are in the texts `front.windows.about`, `front.mac.about` and `front.android.about`.
