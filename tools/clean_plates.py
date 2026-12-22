@@ -154,6 +154,32 @@ def wider(image, *places):
     return image
 
 
+def whole_stage(album):
+    """The album's frame without the black around it, as large as the stage. Its shape is narrower than the stage, so
+    there is more of its metal between the pictures; beside the arc and in the bar it goes elsewhere."""
+    frame = album.crop((61, 17, 738, 588))
+    rows = np.arange(frame.height)
+    # The metal that is added comes from a little higher or lower, or its grains would mirror those beside it.
+    # Not at the edges above and below and at the two lines between the pictures.
+    level = np.where((rows < 24) | (rows >= 496), 0, np.where(rows < 100, -9, np.where(rows < 234, 9, np.where((rows < 262) | ((rows >= 362) & (rows < 390)), 0, -9))))
+    moved = Image.fromarray(np.asarray(frame)[rows + level])
+
+    def grown(*places):
+        out, fresh = np.asarray(wider(frame, *places)).copy(), np.asarray(wider(moved, *places))
+        for i, (_, x1, width) in enumerate(places):
+            x = x1 + sum(place[2] for place in places[:i])
+            out[:, x:x + width] = fresh[:, x:x + width]
+        return out
+
+    top = grown((50, 100, 42), (576, 604, 42))
+    middle = grown((12, 34, 17), (176, 194, 17), (329, 347, 16), (482, 494, 17), (636, 662, 17))
+    bottom = np.asarray(wider(frame, (239, 439, 84)))
+    grain = np.random.default_rng(1).random(top.shape[:2])
+    pixels = np.where(((rows[:, None] - 107) / 24 > grain)[..., None], middle, top)  # going over from one to the other, grain by grain
+    pixels[507:] = bottom[507:]
+    return Image.fromarray(pixels).resize((800, 600), Image.LANCZOS)
+
+
 def main():
     made = Set('clean_plates')
     show = lambda name, image, **more: made.picture(f'ui_{name}', image, **more)
@@ -195,9 +221,9 @@ def main():
 
     album = picture('pc_albm01')
     fill(album, (300, 42, 490, 88))
-    for x, width in ((562, 60), (647, 42)):  # the arrows and their words, under a piece of the next field
+    for x, width in ((562, 76), (647, 42)):  # the arrows and their words, under a piece of the next field
         album.paste(album.crop((420, 416, 420 + width, 504)), (x, 416))
-    show('album', outside(album))
+    show('album', whole_stage(album))
     files = picture('pc_frmload1')
     fill(files, (22, 20, 160, 440))
     show('files', files)

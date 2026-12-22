@@ -13,7 +13,7 @@ const ENTRIES = [
   { id: 'album', picture: 'h018' }, { id: 'videos', picture: 'h033' },
   { id: 'flowchart', picture: 'h023' }, { id: 'music', picture: 'h032' },
 ];
-const TILE = { w: 292, h: 192, name: 40 };
+const TILE = { w: 350, h: 200, name: 40 };
 
 const gallery = {
   pictures: () => ['ui_album', 'pc_frmslct', 'ui_mark', ...ENTRIES.map(({ picture }) => picture)],
@@ -23,19 +23,18 @@ const gallery = {
       buttons: [
         ...ENTRIES.map(({ id, picture }, i) => ({
           id, picture, label: texts.text(`ui:gallery.${id}`), hint: texts.text(`ui:gallery.${id}.about`), w: TILE.w, h: TILE.h,
-          x: 104 + 300 * (i % 2), y: 112 + 200 * Math.floor(i / 2), start: id === (screen.last ?? 'album'),
+          x: 44 + 362 * (i % 2), y: 99 + 209 * Math.floor(i / 2), start: id === (screen.last ?? 'album'),
           act: () => { screen.last = id; engine.answer(id); },
         })),
-        { id: 'exit', label: texts.text('ui:button.exit'), x: 572, y: 531, w: 136, h: 38, cancel: true, act: () => engine.answer(null) },
+        { id: 'exit', label: texts.text('ui:button.exit'), x: 610, y: 540, w: 146, h: 40, cancel: true, act: () => engine.answer(null) },
       ],
     };
   },
   draw(pen, screen, game) {
     const { name: heading, buttons } = gallery.layout(screen, game);
-    pen.fill('#000', 0, 0, STAGE.width, STAGE.height);
     pen.picture('ui_album', 0, 0);
-    pen.text(heading, 260, 42, 280, 44, { size: 30, weight: 700 });
-    panel(pen, 88, 98, 624, 420);
+    pen.text(heading, 250, 24, 300, 48, { size: 32, weight: 700 });
+    panel(pen, 28, 84, 744, 440);
     for (const button of buttons) {
       const { id, picture, label, x, y, w, h } = button;
       if (!picture) {
@@ -53,14 +52,14 @@ const gallery = {
       pen.text(label, x + 12, y + h - TILE.name, w - 24, TILE.name, { size: 21, colour: lit ? '#fff' : YELLOW, edge: '#000' });
     }
     const about = buttons.find(({ id }) => id === game.over)?.hint ?? game.texts.text('ui:gallery.about');
-    pen.text(about, 92, 531, 470, 38, { size: 16, rows: 2, line: 19, align: 'left' });
+    pen.text(about, 40, 541, 556, 38, { size: 17, rows: 2, line: 19, align: 'left' });
   },
 };
 
 // --- A page of pictures -----------------------------------------------------------------------
 
 const PICTURES = 11;
-const thumb = (i) => ({ x: 107 + 153 * (i % 4), y: 154 + 129 * Math.floor(i / 4), w: 125, h: 95 });
+const thumb = (i) => ({ x: 67 + 178.3 * (i % 4), y: 144.5 + 135.5 * Math.floor(i / 4), w: 131, h: 99 });
 const ON_THE_PAGE = ['ui_album', 'pc_albcrs1', 'pc_frmslct', 'ui_mark'];
 
 /**
@@ -70,27 +69,26 @@ const ON_THE_PAGE = ['ui_album', 'pc_albcrs1', 'pc_frmslct', 'ui_mark'];
 function page(screen, { engine, texts }, sections, entries) {
   const pages = Math.ceil(entries.length / PICTURES);
   const turn = (by) => () => { screen.page = (screen.page + by + pages) % pages; };
-  const w = 650 / sections.length;
+  const w = 748 / sections.length;
   return {
     pages,
     buttons: [
       ...sections.map((label, i) => ({
-        id: `section${i}`, label, x: 80 + w * i, y: 104, w: w - 8, h: 40, pressed: i === screen.section, start: i === screen.section,
+        id: `section${i}`, label, x: 30 + w * i, y: 91, w: w - 8, h: 42, pressed: i === screen.section, start: i === screen.section,
         act: () => Object.assign(screen, { section: i, page: 0 }),
       })),
       ...entries.slice(screen.page * PICTURES, (screen.page + 1) * PICTURES).map((entry, i) => ({ ...entry, id: `picture${i}`, entry, ...thumb(i) })),
-      { id: 'previous', label: texts.text('ui:page.previous'), x: 562, y: 413, w: 76, h: 45, disabled: pages < 2, turn: -1, act: turn(-1) },
-      { id: 'next', label: texts.text('ui:page.next'), x: 562, y: 460, w: 76, h: 45, disabled: pages < 2, turn: 1, act: turn(1) },
-      { id: 'exit', label: texts.text('ui:album.exit'), x: 645, y: 413, w: 48, h: 93, cancel: true, act: () => engine.answer(null) },
+      { id: 'previous', label: texts.text('ui:page.previous'), x: 596, y: 415, w: 82, h: 49, disabled: pages < 2, turn: -1, act: turn(-1) },
+      { id: 'next', label: texts.text('ui:page.next'), x: 596, y: 465, w: 82, h: 49, disabled: pages < 2, turn: 1, act: turn(1) },
+      { id: 'exit', label: texts.text('ui:album.exit'), x: 684, y: 415, w: 51, h: 99, cancel: true, act: () => engine.answer(null) },
     ],
   };
 }
 
 function drawPage(pen, screen, game, { name: heading, buttons, pages }) {
-  pen.fill('#000', 0, 0, STAGE.width, STAGE.height);
   pen.picture('ui_album', 0, 0);
-  pen.text(heading, 260, 42, 280, 44, { size: 30, weight: 700 });
-  pen.text(game.texts.text('ui:album.page', { page: screen.page + 1, pages }), 300, 531, 200, 34, { size: 20 });
+  pen.text(heading, 250, 24, 300, 48, { size: 32, weight: 700 });
+  pen.text(game.texts.text('ui:album.page', { page: screen.page + 1, pages }), 650, 542, 106, 36, { size: 20, align: 'right' });
   let shown = coarse.matches && buttons.some(({ look }) => look) ? game.texts.text('ui:page.look') : '';
   for (const button of buttons) {
     const { id, x, y, w, h, entry, label, pressed, disabled } = button;
@@ -106,7 +104,7 @@ function drawPage(pen, screen, game, { name: heading, buttons, pages }) {
       }
       if (lit) {
         shown = label;
-        if (!entry.disabled) pen.picture('pc_albcrs1', x - 5, y - 4);
+        if (!entry.disabled) pen.picture('pc_albcrs1', x - 5, y - 4, { w: w + 10, h: h + 8 });
         else { // not found yet: only a paler place with an edge
           pen.fill('#fff', x, y, w, h, 0.3);
           pen.ctx.strokeStyle = INK;
@@ -130,7 +128,8 @@ function drawPage(pen, screen, game, { name: heading, buttons, pages }) {
       plate(pen, game, button, { size: 16 });
     }
   }
-  if (shown) pen.text(shown, 90, 568, 620, 28, { size: 17, colour: '#d5e2f7' });
+  const left = buttons.some(({ id }) => id === 'all') ? 236 : 40;
+  if (shown) pen.text(shown, left, 541, 636 - left, 38, { size: 17, rows: 2, line: 19, align: 'left' });
 }
 
 // --- Album ------------------------------------------------------------------------------------
@@ -233,7 +232,7 @@ const videos = {
     const { pages, buttons } = page(screen, game, sections, entries.map(({ scene, ...entry }) => ({ ...entry, look: true, act: () => engine.answer(scene) })));
     return {
       name: texts.text('ui:gallery.videos'), pages,
-      buttons: [...buttons, { id: 'all', label: texts.text('ui:videos.all'), x: 92, y: 531, w: 180, h: 38, disabled: !open.length, act: () => engine.answer(open) }],
+      buttons: [...buttons, { id: 'all', label: texts.text('ui:videos.all'), x: 40, y: 540, w: 180, h: 40, disabled: !open.length, act: () => engine.answer(open) }],
     };
   },
   draw(pen, screen, game) { drawPage(pen, screen, game, videos.layout(screen, game)); },
