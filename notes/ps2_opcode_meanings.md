@@ -35,7 +35,7 @@ r15 item menu: 0 left, 1 chosen, 2 already 144 items, 3 too little money. r16 it
 | 0d, 0e, 11 | Background: show, crossfade (40 frames), close. 0f, 10 fade it in, out. 97 puts it behind or in front of the battle objects |
 | 17, 18 `frames, colour` | Fade in, fade out. Colour 0 is black, others white |
 | 1f `outfit, mood`, 20 | Show her, hide her. 0 is the current outfit or mood |
-| 45 `picture, outfit, calendar` | Change scene. Outfit 65535 or −1 shows no girl, 0 her current one. `ROOM` is her room |
+| 45 `picture, outfit, calendar` | Change scene. Outfit 65535 or −1 shows no girl, 0 her current one. `ROOM` is her room. Crossfades, but after a fade out it opens the picture and fades in over 60 frames (`0x1b4a00`) |
 | 22 `x, y`, 23 `n, picture`, 24, 25 | Event picture: place, open, crossfade, close |
 | 12 `slot, x, y`, 13 `slot, frame, picture`, 14 `slot, frame, 10 pictures` | Portraits. 14 picks by her mood, the first for mood 1 |
 | 15, 16 | Close one portrait, close all |

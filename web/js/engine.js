@@ -681,7 +681,7 @@ export class Engine {
     yield* this.#needBackground(name);
     const girl = NO_GIRL.includes(outfit) ? null : yield* this.#girl(outfit, 0);
     this.#seen(name);
-    if (!view.background) {
+    if (!view.background || view.tone.alpha > 0) { // many scenes end faded out, with their picture still there
       Object.assign(view, { background: name, backgroundAlpha: 1, girl, girlAlpha: 1 });
       view.tone.colour = 0;
       yield* this.#ramp(60, (t) => { view.tone.alpha = 1 - t; });

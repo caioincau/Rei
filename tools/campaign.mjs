@@ -156,6 +156,7 @@ export function play(girl, seed, options, how) {
       ran.delete(engine.script);
       ran.add(engine.script);
       if (Number.isNaN(engine.state?.gold)) throw new Error('No money');
+      if (engine.screen?.kind === 'commands' && engine.view.tone.alpha > 0) throw new Error('The room is dark');
       last = `${engine.state?.month}/${engine.state?.day}`;
       return engine.scripts === data.scripts.title;
     }, how);
