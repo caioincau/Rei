@@ -8,6 +8,7 @@ import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.res.AssetFileDescriptor;
+import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
@@ -169,7 +170,10 @@ public class MainActivity extends Activity {
 
         takeBack();
 
-        web.loadUrl(ORIGIN + "/");
+        // With the phone's first language, for the first start (web/js/front.js, device). The app's own list of languages
+        // puts one the app has first, so a phone in French with Japanese second would open in Japanese.
+        String device = Resources.getSystem().getConfiguration().getLocales().get(0).toLanguageTag();
+        web.loadUrl(ORIGIN + "/?device=" + Uri.encode(device));
         lookForNewer();
     }
 

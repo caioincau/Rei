@@ -24,7 +24,7 @@ extraResources:
       - "!404.html"
       - "!**/.DS_Store"
 
-# The languages the game has: the page opens in the system's if it is one of these, else in English (web/js/i18n.js, start)
+# The languages the game has. The page opens in the system's if it is one of these, else in English (main.mjs, createWindow)
 electronLanguages:
   - en-US
   - ja

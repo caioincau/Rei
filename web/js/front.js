@@ -10,6 +10,8 @@ const plays = document.querySelectorAll('.play');
 /** Is this the page inside one of the game's own apps (desktop/, android/)? Each adds this name to the browser's. They open on the game itself. */
 export const inApp = /\bAyanamiRaisingProjectApp\//.test(navigator.userAgent);
 document.documentElement.classList.toggle('in-app', inApp);
+/** The device's first language, which an app puts in the address. What the browser prefers begins, in an app, with a language the app has. */
+const device = inApp && new URLSearchParams(location.search).get('device');
 
 export const data = { scripts: {} }; // the game's tables, once main.js has them
 export const store = new Store(data, () => localStorage);
@@ -40,7 +42,7 @@ export async function setLanguage(id) {
 $('language').addEventListener('change', ({ target }) => setLanguage(target.value));
 
 /** The page has its words now. Resolves to the list of languages. */
-export const page = texts.start(store.options.language).then((languages) => {
+export const page = texts.start(store.options.language, device ? [device] : undefined).then((languages) => {
   $('language').append(...languages.map(({ id, label }) => Object.assign(new Option(label, id), { lang: id })));
   showPage();
   if (inApp) return languages; // there the title only shows when the game has stopped
