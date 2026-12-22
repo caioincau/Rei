@@ -53,7 +53,7 @@ def export(language, source):
                 said[str(source[part][key])][text] += 1
         again = 0
         for key, japanese in source[part].items():
-            if not known[key] and said[str(japanese)]:
+            if japanese and not known[key] and said[str(japanese)]:
                 known[key] = said[str(japanese)].most_common(1)[0][0]
                 again += 1
         write(WORK / language / name, {key: [japanese, known[key] or ''] for key, japanese in source[part].items()})
@@ -66,9 +66,9 @@ def export(language, source):
 def install(language, label, source):
     ready, problems = {}, []
     for part, name in files(language).items():
-        texts = {key: text for key, (_, text) in load(WORK / language / name).items() if text}
+        texts = {key: text for key, (_, text) in load(WORK / language / name).items() if text or key in source[part] and not source[part][key]}  # an empty page stays one
         problems += [f'{name}: {line}' for line in validate_i18n.check(texts, source[part])[0]]
-        if texts:
+        if any(texts.values()):
             ready[part] = texts
     if problems or not ready:
         print('\n'.join(problems) or 'Nothing is translated yet.')

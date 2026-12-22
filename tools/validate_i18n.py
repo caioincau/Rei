@@ -86,8 +86,8 @@ def check(texts, source, original=False):
 
 
 def whole(texts, source):
-    """Does a part of a translation have every text? Then the game does not fetch the original beside it."""
-    return all(texts.get(name) for name in source)
+    """Does a part of a translation have every text? Then the game does not fetch the original beside it. An empty page may stay one."""
+    return all(texts.get(name) or name in texts and not japanese for name, japanese in source.items())
 
 
 def base():
