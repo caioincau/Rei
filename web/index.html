@@ -1,10 +1,12 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" translate="no">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="dark">
+  <!-- The page has its own languages. Without this Chrome reads "ja" above and offers to translate, whichever is chosen. -->
+  <meta name="google" content="notranslate">
   <title>綾波育成計画 Master Edition</title>
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="stylesheet" href="style.css">
@@ -272,11 +274,20 @@
       <section id="downloads" class="panel">
         <h2 data-text="ui:front.downloads"></h2>
         <p data-text="ui:front.downloads.text"></p>
-        <!-- TODO: put the apps here. When one is ready, its line becomes a link to its file with class="plate", and ui:front.downloads.text changes with it. -->
+        <!-- The apps (desktop/, android/): the newest release's files, which have the same names in every release. -->
         <ul class="slots">
-          <li><b data-text="ui:front.windows"></b><span class="soon" data-text="ui:front.soon"></span></li>
-          <li><b data-text="ui:front.mac"></b><span class="soon" data-text="ui:front.soon"></span></li>
-          <li><b data-text="ui:front.android"></b><span class="soon" data-text="ui:front.soon"></span></li>
+          <li>
+            <a class="plate" href="https://github.com/waifwu/Rei/releases/latest/download/AyanamiRaisingProject-Setup.exe" data-text="ui:front.windows"></a>
+            <p data-text="ui:front.windows.about"></p>
+          </li>
+          <li>
+            <a class="plate" href="https://github.com/waifwu/Rei/releases/latest/download/AyanamiRaisingProject.dmg" data-text="ui:front.mac"></a>
+            <p data-text="ui:front.mac.about"></p>
+          </li>
+          <li>
+            <a class="plate" href="https://github.com/waifwu/Rei/releases/latest/download/AyanamiRaisingProject.apk" data-text="ui:front.android"></a>
+            <p data-text="ui:front.android.about"></p>
+          </li>
         </ul>
         <button type="button" class="plate play" data-text="ui:page.loading" disabled></button>
       </section>

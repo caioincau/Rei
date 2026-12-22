@@ -6,10 +6,10 @@ December 22, 2026. The page in front of the game: `web/index.html` (`#start`), `
 
 ## What is on it
 
-- **Title screen:** the game's title picture behind the whole page, the logo with "Master Edition" as one more row, Play, the links to the three sections, and the language.
+- **Title screen:** the game's title picture behind the whole page, the logo with "Master Edition" as one more row, Play, the links to the three sections, and the language. The open list of languages is made of the same plates (`appearance: base-select`: Chrome, Edge, Safari 27 and the apps). Firefox opens the system's own list.
 - **About:** what the game is; what comes from the PC (2001), PS2 (2003) and DS (2008) versions, each with a picture of the running game; the totals; how it was built; what is new.
 - **How to play:** the seven buttons of her room on the game's command bar, the week, Angels, the ending, money, saving, and a table of the controls for mouse, keyboard and touch.
-- **Downloads:** Windows, Mac and Android, each "Coming soon". When an app is ready, its line in `index.html` becomes a link to the file (a `TODO` stands there), and `front.downloads.text` changes with it.
+- **Downloads:** Windows, Mac and Android, each a link to the newest release's file, with what it needs and how to get past the warning about the missing signature (`notes/apps.md`). The sizes are in the texts `front.windows.about`, `front.mac.about` and `front.android.about`.
 - A bar with the three links and Play stays at the top while reading.
 
 ## How it works
@@ -31,7 +31,7 @@ December 22, 2026. The page in front of the game: `web/index.html` (`#start`), `
 | Years as amber digits | The digits of the game's calendar |
 | The three versions as rows, PS2 with the larger picture | They are not equal: the edition is built on the PS2 version |
 | Command bar with its real buttons beside their meaning | A player meets exactly this bar on the first Sunday |
-| Downloads as empty slots | The Load screen shows a place without a saved game in the same way |
+| Downloads as slots | The Load screen shows its places for saved games in the same way |
 | Always dark | The game is dark, and its pictures are made for black |
 | No motion but the jump to a section | There is nothing that motion would explain. It is off with reduced motion |
 

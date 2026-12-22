@@ -290,6 +290,14 @@ To check: `python3 tools/validate_i18n.py`, `node tools/check_i18n.mjs`, `node t
 
 **When you want it online:** create a **new** Pages project, because `asuka` (`ayanami.date`) and `evasecret` (`secret.ayanami.date`) already hold other sites, and on December 21, 2026 neither asked for a login. Create it empty, turn on the Cloudflare Access login for both addresses, and upload only once the login works on both.
 
+### Phase 6 — Windows, Mac and Android Apps
+**Status (December 22, 2026): built and checked on this computer, not released.** How to build, release and update them is in `notes/apps.md`.
+
+- **`desktop/`** packs `dist/` with Electron into a Windows installer (495 MB) and a Mac app (504 MB), **`android/`** into an Android app (394 MB). All play without a connection.
+- **Updates** work as in the other three games: Windows installs a newer version by itself, Mac and Android say that there is one and download it.
+- **`waifwu/Rei` is public** since December 22, 2026, as you decided: the updaters ask it without signing in. Until its first release they and the links in Downloads find nothing.
+- **The Android key** (`android/release.keystore` and `android/keystore.properties`) is only on this computer. Keep a copy of both somewhere else.
+
 ---
 
 ## Checked Facts
@@ -318,9 +326,10 @@ Confirmed directly from the discs and compiled scripts:
 
 ## Not Yet Confirmed
 - Anything by ear: that sounds play is checked, but nobody has listened to the music, voices and effects in the finished game
-- A real phone: the checks used Chrome with real touch events and WebKit, Safari's engine, both as phones. The on-screen keyboard and the turn to landscape of a real Android phone are not part of that
+- A real phone: the checks used Chrome with real touch events and WebKit, Safari's engine, both as phones. The Android app was also tried in an emulator, with its on-screen keyboard. The turn to landscape of a real Android phone is not part of that
+- The Windows installer: nobody has run it yet (`notes/apps.md`)
 - The transcriptions of the PC-only voices were made with a speech recogniser and corrected against the Russian text. Nobody has listened to them yet
 - The classical music quiz category: the DS program names it, but the cartridge has no questions for it
 
 ## Next Step
-Listen to the game and play it on a phone. The upload waits for you: it needs a new Pages project and a login that works on both addresses first.
+Run the installer on a Windows computer, then make the first release of the apps (`notes/apps.md`). Listen to the game and play it on a phone. The upload waits for you: it needs a new Pages project and a login that works on both addresses first.

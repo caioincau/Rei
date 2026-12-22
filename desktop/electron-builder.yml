@@ -1,0 +1,72 @@
+# How the Windows app (npm run build:win) and the Mac app (npm run build:mac) are packed. The game's files are the built site,
+# ../dist, as tools/build_web.py leaves it; they go beside the app's own files.
+appId: date.ayanami.rei
+productName: Ayanami Raising Project
+copyright: "Neon Genesis Evangelion and the original games belong to their rights holders. Unofficial fan project by waifwu."
+
+directories:
+  output: release
+  buildResources: build
+
+# The app's own files, and nothing else of the project
+files:
+  - main.mjs
+  - updater.mjs
+  - package.json
+
+# The site, without what is there for Cloudflare: the app answers a missing file itself
+extraResources:
+  - from: ../dist
+    to: site
+    filter:
+      - "**/*"
+      - "!_headers"
+      - "!404.html"
+      - "!**/.DS_Store"
+
+# The languages the game has: the page opens in the system's if it is one of these (web/js/i18n.js, start)
+electronLanguages:
+  - en-US
+  - ja
+
+win:
+  target:
+    - target: nsis
+      arch: x64
+  icon: build/icon.png       # named, or the packer gives the .exe Electron's own icon
+
+# The Mac app, for Apple silicon. It is signed with no certificate ("-": a signature that names nobody,
+# which an Apple silicon Mac needs before it runs anything at all), so macOS asks the player to allow it
+# the first time, and the app cannot replace itself with a newer version (updater.mjs).
+mac:
+  target:
+    - target: dmg
+      arch: arm64
+  category: public.app-category.games
+  icon: build/icon-mac.png
+  identity: "-"
+  hardenedRuntime: false
+  # The game's files are not signed one by one, which took minutes: the signature of the whole app covers them
+  signIgnore: /Contents/Resources/site/
+
+dmg:
+  # the same name in every release, as the Windows installer's is
+  artifactName: AyanamiRaisingProject.${ext}
+
+# One installer, for the person who runs it: no administrator is asked for, to install or to update
+nsis:
+  oneClick: true
+  perMachine: false
+  # The same name in every release: the site's Downloads page links to the newest release's file of this name,
+  # and the updater looks for the last version's block map under it
+  artifactName: AyanamiRaisingProject-Setup.${ext}
+  shortcutName: Ayanami Raising Project
+  deleteAppDataOnUninstall: false     # the saves stay
+
+# Where the app looks for a newer version of itself: the releases of the project's repository. Packing
+# writes this beside the app (app-update.yml) and makes latest.yml, which goes up with each release.
+publish:
+  provider: github
+  owner: waifwu
+  repo: Rei
+  releaseType: release

@@ -86,9 +86,16 @@ async function setOption(name, value) {
 }
 
 function exportSaves() {
+  const name = `ayanami-${new Date().toISOString().slice(0, 10)}.json`;
+  // A page in an Android app cannot download what it made itself. The app asks where to put the file and writes it.
+  const app = globalThis.AyanamiRaisingProjectApp;
+  if (app) {
+    app.saveFile(name, 'application/json', store.export());
+    return;
+  }
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([store.export()], { type: 'application/json' }));
-  link.download = `ayanami-${new Date().toISOString().slice(0, 10)}.json`;
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }
@@ -331,6 +338,9 @@ $('screen').addEventListener('contextmenu', (event) => {
 function back() {
   return controls.cancel() || pause();
 }
+
+// Android's Back, in the app: it does what Escape does. Where that is nothing, as on the title, the app steps aside.
+document.addEventListener('appback', (event) => { if (running && back()) event.preventDefault(); });
 
 function pause() {
   if (!$('problem').hidden || !engine.pause()) return false;

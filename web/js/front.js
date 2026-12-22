@@ -7,6 +7,10 @@ import { Store } from './store.js';
 const $ = (id) => document.getElementById(id);
 const plays = document.querySelectorAll('.play');
 
+/** Is this the page inside one of the game's own apps (desktop/, android/)? Each adds this name to the browser's. They open on the game itself. */
+export const inApp = /\bAyanamiRaisingProjectApp\//.test(navigator.userAgent);
+document.documentElement.classList.toggle('in-app', inApp);
+
 export const data = { scripts: {} }; // the game's tables, once main.js has them
 export const store = new Store(data, () => localStorage);
 
@@ -39,6 +43,7 @@ $('language').addEventListener('change', ({ target }) => setLanguage(target.valu
 export const page = texts.start(store.options.language).then((languages) => {
   $('language').append(...languages.map(({ id, label }) => Object.assign(new Option(label, id), { lang: id })));
   showPage();
+  if (inApp) return languages; // there the title only shows when the game has stopped
   $('arriving').hidden = true;
   $('start').hidden = false;
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' }); // the browser looked for it while it was hidden
@@ -52,13 +57,18 @@ function pictures() {
   texts.translate(document);
 }
 
-/** The game can start: `play()` does it. Enter does it too, unless the visitor is reading already. */
+/** The game can start: `play()` does it. Enter does it too, unless the visitor is reading already. An app starts it at once. */
 export function ready(play) {
   for (const button of plays) {
     button.dataset.text = 'ui:front.play';
     button.textContent = texts.text('ui:front.play');
     button.disabled = false;
     button.addEventListener('click', play);
+  }
+  if (inApp) {
+    $('arriving').hidden = true;
+    play();
+    return;
   }
   pictures();
   if (document.activeElement === document.body && scrollY === 0) $('begin').focus({ preventScroll: true, focusVisible: false });
