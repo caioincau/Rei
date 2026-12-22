@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.res.AssetFileDescriptor;
@@ -73,7 +72,6 @@ public class MainActivity extends Activity {
 
     private static final int PICK_FILE = 1;
     private static final int WRITE_FILE = 2;
-    private static final long DAY = 24L * 60 * 60 * 1000;
 
     private static final Map<String, String> TYPES = new HashMap<>();
     static {
@@ -102,6 +100,10 @@ public class MainActivity extends Activity {
     private FrameLayout root;
     private WebView web;
     private String version = "";
+    /** The question about a newer version, while it is up. */
+    private AlertDialog question;
+    /** The player is in another app that this one opened (a file picker, the browser), and comes back from there. */
+    private boolean sentOut;
 
     /** Waiting for a file the player is picking. */
     private ValueCallback<Uri[]> picking;
@@ -174,7 +176,20 @@ public class MainActivity extends Activity {
         // puts one the app has first, so a phone in French with Japanese second would open in Japanese.
         String device = Resources.getSystem().getConfiguration().getLocales().get(0).toLanguageTag();
         web.loadUrl(ORIGIN + "/?device=" + Uri.encode(device));
-        lookForNewer();
+    }
+
+    /** Each time the app is opened, from nothing or from where Back left it running. */
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (!sentOut) lookForNewer();
+    }
+
+    /** Every other app this one opens is opened through here, by Android's own startActivity too. */
+    @Override
+    public void startActivityForResult(Intent intent, int request, Bundle options) {
+        super.startActivityForResult(intent, request, options);
+        sentOut = true;
     }
 
     // ---------------------------------------------------------------- the window
@@ -215,6 +230,7 @@ public class MainActivity extends Activity {
         super.onResume();
         if (web != null) web.onResume();
         wholeScreen();
+        sentOut = false;
     }
 
     @Override
@@ -536,11 +552,9 @@ public class MainActivity extends Activity {
     /**
      * Asks GitHub for the newest release and, if it is newer than this app, says so, with a button that
      * downloads it in the phone's browser. Android lets an app from outside a store be replaced only by the
-     * player, who opens the downloaded file; nothing is installed from here. Asked at most once a day.
+     * player, who opens the downloaded file; nothing is installed from here. Asked each time the app is opened.
      */
     private void lookForNewer() {
-        SharedPreferences kept = getPreferences(MODE_PRIVATE);
-        if (System.currentTimeMillis() - kept.getLong("asked", 0) < DAY) return;
         new Thread(() -> {
             try {
                 HttpURLConnection c = (HttpURLConnection) new URL(RELEASES + "/latest").openConnection();
@@ -553,13 +567,7 @@ public class MainActivity extends Activity {
                 int at = to == null ? -1 : to.lastIndexOf("/tag/v");
                 if (at < 0) return;
                 String newest = to.substring(at + 6);
-                if (newer(newest, version)) {
-                    runOnUiThread(() -> tell(newest)); // which notes the day once the player has been told
-                } else {
-                    // asked and answered: not again today. (Without this every start of an app that is up to
-                    // date asked anew.)
-                    kept.edit().putLong("asked", System.currentTimeMillis()).apply();
-                }
+                if (newer(newest, version)) runOnUiThread(() -> tell(newest));
             } catch (IOException | RuntimeException e) {
                 // no connection: nothing to tell
             }
@@ -583,9 +591,8 @@ public class MainActivity extends Activity {
     }
 
     private void tell(String newest) {
-        if (isFinishing() || isDestroyed()) return;
-        getPreferences(MODE_PRIVATE).edit().putLong("asked", System.currentTimeMillis()).apply();
-        new AlertDialog.Builder(this)
+        if (isFinishing() || isDestroyed() || (question != null && question.isShowing())) return;
+        question = new AlertDialog.Builder(this)
                 .setTitle(getString(R.string.update_title, newest))
                 .setMessage(getString(R.string.update_text, version))
                 .setPositiveButton(R.string.update_get, (d, w) -> open(Uri.parse(APK)))
