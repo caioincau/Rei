@@ -74,16 +74,16 @@ Three more on the same day:
 - **Story behind the page:** the scripts of the story come after the start button, like its words. The title menu waits for both where they are needed.
 - **First scene:** while the title menu is open, the files of both girls' first scenes come at low priority, about 2 MB.
 
-Measured over HTTP/2 with compressed text, before and after these three:
+Measured over HTTP/2 with compressed text and with touch support in, before and after these three. The start is timed inside the page. The start times in the table above come from Playwright, which looks only now and then, so they can be up to half a second too long:
 
 | | Before | After |
 |---|---|---|
-| 1.6 Mbit/s: start button, first visit | 4.0 s | 2.5 s |
-| 1.6 Mbit/s: start button, later visits | 1.5 s | 1.0 s |
-| 10 Mbit/s, slow processor: start button, first visit | 0.9 s | 0.4 s |
-| 10 Mbit/s, slow processor: start button, later visits | 0.9 s | 0.3 s |
+| 1.6 Mbit/s: start button, first visit | 3.9 s | 2.1 s |
+| 1.6 Mbit/s: start button, later visits | 1.4 s | 0.7 s |
+| 10 Mbit/s, slow processor: start button, first visit | 0.8 s | 0.4 s |
+| 10 Mbit/s, slow processor: start button, later visits | 0.5 s | 0.3 s |
 | 1.6 Mbit/s: first line of a new game after 5 s on the title menu | 0.43 s | 0.06 s |
-| 1.6 Mbit/s: "Loading" shows | 0.9 s | 1.1 s |
+| 1.6 Mbit/s: "Loading" shows | 0.8 s | 1.3 s |
 
 **Cache rules** (`web/_headers`): pictures, sound and films a year, the icon a day. The page, code and data have no rule, so the browser checks them each visit, as in the other Eva games. Read back from Cloudflare's local server (`wrangler pages dev`): all 7 rules are valid.
 
