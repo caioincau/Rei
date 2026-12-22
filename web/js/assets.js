@@ -103,6 +103,7 @@ export class Assets {
       if (!running) continue;
       running.urgent = false;
       running.stop.abort();
+      this.#running.delete(id); // so that it can be asked for again at once
     }
   }
 
@@ -150,7 +151,7 @@ export class Assets {
         this.#onFail();
       }
     } finally {
-      this.#running.delete(id);
+      if (this.#running.get(id) === job) this.#running.delete(id);
       this.#work();
     }
   }

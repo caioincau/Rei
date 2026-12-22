@@ -61,6 +61,19 @@ async function fetchStory() {
   }
 }
 
+/** The words for a change of the script. When they fail, the game offers to try again where it waits for them. */
+async function fetchWords() {
+  try {
+    await texts.need(...parts(store.options));
+    if (data.scripts.rei) storyless = false;
+    return true;
+  } catch (error) {
+    console.error(error);
+    storyless = true;
+    return false;
+  }
+}
+
 async function setLanguage(id) {
   await setPageLanguage(id);
   assets.want(BASE); // some have words in them
@@ -76,13 +89,7 @@ async function setOption(name, value) {
   store.setOption(name, value);
   applyOptions();
   if (name !== 'script') return;
-  try {
-    await texts.need(...parts(store.options));
-    notice();
-  } catch (error) {
-    console.error(error);
-    notice('ui:page.failed');
-  }
+  notice((await fetchWords()) ? undefined : 'ui:page.failed');
 }
 
 function exportSaves() {
@@ -108,7 +115,7 @@ function importSaves(done) {
     if (good) {
       engine.options = store.options;
       applyOptions();
-      await texts.need(...parts(store.options)).catch(console.error);
+      await fetchWords();
       if (store.options.language) await setLanguage(store.options.language);
     }
     done(good);

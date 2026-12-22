@@ -39,6 +39,8 @@ export const CUT_IN = { width: 328, height: 245 };
 const CUT_IN_AT = [320, 212]; // the DS has one place for them
 const mapFilm = (n) => `ds_radar${String(n).padStart(3, '0')}`;
 
+const FACE = { x: 20, y: 310 }; // where a portrait is until a script gives it a place
+
 /** The picture behind a fighter's numbers. */
 export const statusPanel = (kind) => `b_stts${String(kind).padStart(2, '0')}`;
 
@@ -310,9 +312,9 @@ export class Engine {
   *#fetch(names, leave) {
     const wanted = names.filter((name) => name && !this.assets.ready(name));
     if (wanted.length === 0) return true;
-    this.assets.want(wanted);
     let left = false;
     while (!left && !wanted.every((name) => this.assets.ready(name))) {
+      if (!this.assets.failed) this.assets.want(wanted); // each time, because another language has files of its own
       this.view.loading = true;
       yield;
       left = leave();
@@ -393,7 +395,8 @@ export class Engine {
   }
 
   #animate() {
-    const { status, objects } = this.view;
+    const { status, objects, movie } = this.view;
+    if (movie?.done) this.#stopMovie(); // two battles start a film and never wait for its end
     for (const [slot, panel] of status) {
       panel.slide = Math.min(1, Math.max(0, panel.slide + (panel.closing ? -1 : 1) / 20));
       if (panel.closing && panel.slide === 0) status.delete(slot);
@@ -502,10 +505,14 @@ export class Engine {
   /** Everything that can be filled into a line, as it is now. */
   #filled() {
     const { state } = this;
-    if (state) this.#useNames();
+    if (state) {
+      this.#useNames();
+      this.values.outfit = this.texts.text(`item:${state.outfitItem()}.name`);
+    }
     this.values.gold = state?.gold ?? 0;
     for (let n = 0; n < 4; n++) this.values[`number${n}`] = this.#registers[n];
     for (const n of this.#words.keys()) this.values[`word${n}`] = this.#spoken(n);
+    this.values.said = this.values.word0;
     return this.values;
   }
 
@@ -537,6 +544,7 @@ export class Engine {
       const changes = changed.filter(([, before, after]) => (after > before) === rising);
       if (changes.length) yield* this.#announce(changes, rising ? 'ui:status.up' : 'ui:status.down');
     }
+    this.view.window.open = false; // also when nothing changed
   }
   *op3a() { this.#shut(this.#find('status')); }
 
@@ -544,15 +552,12 @@ export class Engine {
   *#announce(changes, id) {
     const bars = yield* this.#open('change', { t: 0, bars: changes.map(([stat, from, to]) => ({ stat, from, to, most: this.state.most(stat) })) });
     const lines = changes.map(([stat, from, to]) => this.texts.text(id, { stat: this.texts.text(`stat:${stat}`), amount: Math.abs(to - from) }));
-    const { window } = this.view;
-    const opened = window.open;
-    window.open = true;
+    this.view.window.open = true;
     for (let i = 0; i < lines.length; i += 4) {
       yield* this.#say(lines.slice(i, i + 4).join('\n'), this.texts.languageOf(id), id, () => { bars.t = Math.min(1, bars.t + 1 / 30); });
       yield* this.op0b();
     }
     this.#shut(bars);
-    window.open = opened;
   }
 
   *op52(register, stat) { this.#registers[register] = this.state.shown(stat); }
@@ -598,7 +603,6 @@ export class Engine {
   *op56(register) {
     this.state.wear(this.#registers[register]);
     this.state.updateBonus();
-    this.values.outfit = this.texts.text(`item:${this.state.outfitItem()}.name`);
   }
   *op57(register, slot) { this.#registers[register] = this.state.room[slot]; }
   *op58(slot, register) {
@@ -621,22 +625,28 @@ export class Engine {
     this.#registers[register] = item === null ? 0 : 1;
     if (item !== null) this.#setItem(item);
   }
-  *opa1(shown) { this.view.item = shown ? this.#registers[R.item] : null; }
+  *opa1(shown) {
+    if (shown && !this.values.item) this.#setItem(this.state.wish()); // played again, the scene has no walk through town before it
+    this.view.item = shown ? this.#registers[R.item] : null;
+  }
   *opa2(register) { this.#registers[register] = this.state.gold >= this.state.price(this.#registers[R.item]) ? 1 : 0; }
   *opa3(flag, register) { this.state.flags[flag] = this.#registers[register]; }
   *opa4(target) { if (this.options.script !== 'ds') this.#go(target); }
 
   // --- Pictures -------------------------------------------------------------
 
+  /** A fade goes on from how dark the stage is now, so that one which is dark already does not light up first. */
   *op17(frames) {
     const { tone } = this.view;
-    yield* this.#ramp(frames, (t) => { tone.alpha = 1 - t; });
+    const from = tone.alpha;
+    yield* this.#ramp(frames, (t) => { tone.alpha = from * (1 - t); });
     yield* this.#wait(3);
   }
   *op18(frames, colour) {
     const { tone } = this.view;
+    const from = tone.alpha;
     tone.colour = colour;
-    yield* this.#ramp(frames, (t) => { tone.alpha = t; });
+    yield* this.#ramp(frames, (t) => { tone.alpha = from + (1 - from) * t; });
     yield* this.#wait(3);
   }
 
@@ -727,7 +737,7 @@ export class Engine {
   *op12(slot, x, y) { this.#slots.set(slot, { x, y }); }
   *op13(slot, type, name) {
     yield* this.#need(name);
-    this.view.faces.set(slot, { ...this.#slots.get(slot), type, name, since: this.frame });
+    this.view.faces.set(slot, { ...(this.#slots.get(slot) ?? FACE), type, name, since: this.frame });
   }
   *op14(slot, type, names) { yield* this.op13(slot, type, names[this.state.mood() - 1] ?? names[0]); }
   *op15(slot) { this.view.faces.delete(slot); }
@@ -742,9 +752,9 @@ export class Engine {
 
   *op26() {
     const { tone, loading } = this.view;
+    this.#stopMovie();
     this.#stopMap();
-    this.view = { ...emptyView(), tone, loading };
-    this.#slots.clear();
+    this.view = { ...emptyView(), tone, loading }; // the places of the portraits stay
   }
 
   // --- Text -----------------------------------------------------------------
@@ -865,6 +875,7 @@ export class Engine {
 
   *op67(name, width, height) {
     this.#skipping = !this.options.movies || this.hurrying;
+    this.#stopMovie(); // the one before may still run
     if (this.#skipping) return;
     const film = this.#film(name);
     yield* this.#need(film, name); // the DS's film has the sound of the PS2's
@@ -974,7 +985,10 @@ export class Engine {
 
   // --- The room's menus -----------------------------------------------------
 
-  *op28() { yield* this.#open('commands', { state: this.state }); }
+  *op28() {
+    this.view.window.open = false; // Rei's change into her uniform leaves it open; Asuka's does not
+    yield* this.#open('commands', { state: this.state });
+  }
   *op2a() { this.#registers[R.command] = yield* this.#ask(this.#find('commands')); }
   *op29() { this.#shut(this.#find('commands')); }
 
@@ -991,6 +1005,7 @@ export class Engine {
     let map = this.#find('town');
     if (!map) {
       map = yield* this.#open('town', { state: this.state });
+      this.view.tone.alpha = 1;
       yield* this.op17(FADE);
     }
     map.event = event === 1;
@@ -1005,6 +1020,7 @@ export class Engine {
   *op38() {}
   *op35(kind) {
     const { state } = this;
+    this.#shut(this.#find('items')); // there is only one list, and Asuka's drugstore opens it again after a sale
     const shop = SHOPS[kind];
     const items = shop === 'goods' ? [...new Set(state.items)] : shop === 'dress' ? state.wardrobe() : state.stock(shop);
     yield* this.#open('items', { state, shop, items, own: kind >= 8, page: 0, chosen: null });
@@ -1098,6 +1114,7 @@ export class Engine {
     }
     const screen = yield* this.#open('title', { seconds });
     this.view.tone.alpha = 0;
+    this.state = null; // the day that was given up is not asked about again
     let ahead = false;
     const lookAhead = () => { // so that a new game begins at once
       if (ahead || !this.#storyHere) return;
@@ -1126,10 +1143,11 @@ export class Engine {
   /** A movie on its own, until it ends or the player presses, which also works while it loads. */
   *#watch(name) {
     this.#pressed = false;
-    if (!(yield* this.#fetch([name], () => this.#take()))) return;
+    if (!(yield* this.#fetch([name], () => this.#take() || this.#left))) return;
     this.#pressed = false;
-    this.view.movie = this.movie(name, { width: 640, height: 448 });
-    while (!this.view.movie.done && !this.#take()) yield;
+    const movie = this.movie(name, { width: 640, height: 448 });
+    this.view.movie = movie;
+    while (!movie.done && !this.#take()) yield;
     this.#stopMovie();
   }
 
@@ -1170,7 +1188,7 @@ export class Engine {
    */
   *#show(scenes) {
     const { state, view, scripts, script, code, line, values } = this;
-    const [callers, registers, words] = [this.#callers, this.#registers, this.#words];
+    const [callers, registers, words, slots] = [this.#callers, this.#registers, this.#words, this.#slots];
     const song = this.#tune;
     this.#hush();
     this.#away = this.unsaved;
@@ -1183,8 +1201,10 @@ export class Engine {
         yield* this.#watch(scene.movie);
         continue;
       }
-      Object.assign(this, { state: this.newState(scene.girl), values: {}, view: { ...emptyView(), tone: { colour: 0, alpha: 1 } } });
+      // Lit, because many scenes begin in her room and never fade in: the dark would hide even their words.
+      Object.assign(this, { state: this.newState(scene.girl), values: {}, view: emptyView() });
       this.#callers = [];
+      this.#slots = new Map();
       this.#registers = new Array(64).fill(0);
       this.#words = new Array(8).fill(null);
       this.#useNames();
@@ -1200,8 +1220,9 @@ export class Engine {
       this.#silence();
     }
     this.#theme = null;
+    this.#left = false;
     Object.assign(this, { state, view, scripts, script, code, line, values, replaying: false });
-    [this.#callers, this.#registers, this.#words] = [callers, registers, words];
+    [this.#callers, this.#registers, this.#words, this.#slots] = [callers, registers, words, slots];
     this.tune(song);
   }
 
@@ -1222,7 +1243,6 @@ export class Engine {
     this.#registers[R.saved] = saved ? 1 : 0;
     if (!saved) return false;
     this.state = this.newState(saved.girl, saved);
-    this.values.outfit = this.texts.text(`item:${this.state.outfitItem()}.name`);
     this.#savedOn = this.#today();
     this.#hide();
     this.#jump(WORLD[saved.girl], 'room_init');

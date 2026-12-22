@@ -90,8 +90,11 @@ export class Stage {
     if (view.item !== null) this.#item(view.item);
     if (view.movie) this.#movie(view.movie);
     for (const face of view.faces.values()) this.#face(face, frame);
-    if (view.window.open) this.#window(view.window, frame);
-    if (view.tone.alpha > 0) pen.fill(view.tone.colour === 1 ? '#fff' : '#000', 0, 0, STAGE.width, STAGE.height, view.tone.alpha);
+    const { window, tone } = view;
+    const told = view.screens.some(({ kind }) => kind === 'change'); // how her abilities changed is also told in the dark
+    if (window.open && !told) this.#window(window, frame);
+    if (tone.alpha > 0) pen.fill(tone.colour === 1 ? '#fff' : '#000', 0, 0, STAGE.width, STAGE.height, tone.alpha);
+    if (window.open && told) this.#window(window, frame);
     this.#menus(view, frame, false);
     ctx.end();
   }

@@ -1,6 +1,7 @@
 // Tests single facts of the game that whole campaigns pass by without saying so.
 //   node tools/check_facts.mjs
 import assert from 'node:assert/strict';
+import { pastOf } from '../web/js/chartscreen.js';
 import * as texts from '../web/js/i18n.js';
 import { layout } from '../web/js/screens.js';
 import { Store } from '../web/js/store.js';
@@ -235,6 +236,9 @@ const tests = {
     delete old.scenes;
     assert.ok(new Store(data, () => storage(new Map())).import(JSON.stringify(old)), 'a file from before the flowchart');
     assert.ok(!other.import('{"format":"something else"}'));
+    const broken = JSON.parse(store.export());
+    broken.saves[0].words = [null];
+    assert.ok(!other.import(JSON.stringify(broken)), 'a word that is none');
     assert.equal(other.saves().filter(Boolean).length, 18, 'a wrong file changes nothing');
   },
 
@@ -268,6 +272,111 @@ const tests = {
     assert.equal(JSON.stringify(engine.state.save()), was);
     assert.ok(!store.hasPlayed('scr_es001'));
     assert.equal(set.game.player.state, 'stopped');
+  },
+
+  'a scene from the Album menu that begins in her room can be seen'() {
+    for (const [girl, script] of [['rei', 'scr_ea042'], ['asuka', 'scr_es018']]) {
+      const set = setUp({ options: { reveal: true } });
+      const { engine } = set;
+      engine.start('title', 'title');
+      press(set, 'album', 'flowchart');
+      const scenes = data.flowchart[girl].flatMap(({ scenes: all, groups }) => all ?? groups.flatMap((group) => group.scenes));
+      engine.answer({ girl, script, when: pastOf(data, scenes.find((one) => one.script === script)) });
+      engine.tick(); // or the next button would be pressed in the same menu
+      assert.ok(engine.replaying && engine.script === script);
+      let lines = 0;
+      run(set, () => { // which stops at a line in the dark
+        if (engine.replaying && engine.view.window.waiting) lines++;
+        return lines > 0 && !engine.replaying;
+      }, { limit: 10 });
+      assert.ok(lines > 0, script);
+    }
+  },
+
+  'a portrait keeps its place when the stage is cleared, and a scene without one has the usual place'() {
+    const places = new Set();
+    scene('rei', 'scr_ea025', { each: ({ view }) => { for (const { x, y } of view.faces.values()) places.add(`${x} ${y}`); } });
+    scene('asuka', 'scr_es100', { each: ({ view }) => { for (const { x, y } of view.faces.values()) assert.deepEqual([x, y], [20, 310]); } });
+    assert.ok(places.has('20 310'));
+    assert.ok(![...places].some((place) => place.includes('undefined')));
+  },
+
+  'a film leaves the stage at its end, also where the battle does not wait for it'() {
+    const set = setUp();
+    const { engine } = set;
+    const begun = [];
+    engine.movie = (name) => {
+      const film = { name, done: false, from: engine.frame, stop() { this.done = true; }, pause() {}, resume() {} };
+      begun.push(film);
+      return film;
+    };
+    engine.replay(engine.newState('rei'), 'scr_ea025', data.scripts.rei.scr_ea025.findIndex(([, name]) => name === 'bm0802'));
+    run(set, () => {
+      for (const film of begun) if (engine.frame - film.from > 120) film.done = true;
+      const { movie, window } = engine.view;
+      assert.ok(!(movie && window.waiting && engine.frame - movie.from > 125), `${movie?.name} is still there at ${engine.script}:${engine.line}`);
+      return engine.script === 'scr_ea026';
+    }, { limit: 10 });
+    assert.ok(begun.some(({ name }) => name === 'bm0802'));
+  },
+
+  'a file is asked for again when the language changes while the game waits for it'() {
+    const { engine } = setUp();
+    let language = 'ja';
+    const here = new Set();
+    const asked = [];
+    Object.assign(engine.assets, { failed: false, ready: (id) => here.has(`${id}.${language}`), want: (ids) => { for (const id of ids) asked.push(`${id}.${language}`); } });
+    engine.always = [];
+    engine.state = engine.newState('rei');
+    engine.start('aya', 'scr_ea004');
+    for (let i = 0; i < 20; i++) engine.tick();
+    assert.ok(engine.view.loading);
+    const waited = asked.at(-1); // the first may be a song, and those are not waited for
+    language = 'en';
+    engine.tick();
+    assert.ok(asked.includes(waited.replace('.ja', '.en')), `${waited} has not been asked for in English`);
+  },
+
+  'Christmas Eve with Rei has one way home, and all of it can be seen'() {
+    const lines = (favour) => new Set(scene('rei', 'scr_ea040', { past: { date: [12, 24], stats: { 15: favour, 16: 0, 17: 0, 18: 0 } } }).lines);
+    const [cool, warm, fond] = [90, 110, 130].map(lines);
+    const [early, late] = ['scr_ea040:125', 'scr_ea040:129'];
+    assert.deepEqual([cool, warm, fond].map((said) => [said.has(early), said.has(late)]), [[false, false], [true, false], [false, true]]);
+  },
+
+  'a fade goes on from how dark the stage is'() {
+    const { engine } = setUp();
+    const shades = (fade, alpha) => {
+      engine.view.tone.alpha = alpha;
+      return Array.from(fade, () => engine.view.tone.alpha);
+    };
+    assert.ok(shades(engine.op18(40, 0), 1).every((alpha) => alpha === 1), 'the scene before shows up again');
+    assert.ok(shades(engine.op17(40), 0).every((alpha) => alpha === 0), 'a lit stage blinks');
+    assert.deepEqual([shades(engine.op18(40, 0), 0).at(-1), shades(engine.op17(40), 1).at(-1)], [1, 0]);
+  },
+
+  'the text window closes after a change of her stats, also when there is none'() {
+    for (const changes of [{}, { 0: 5 }]) {
+      const set = setUp();
+      const { engine } = set;
+      engine.state = engine.newState('rei');
+      for (const [stat, by] of Object.entries(changes)) engine.state.changes[stat] = by;
+      engine.view.window.open = true;
+      for (const _ of engine.op39(1)) engine.press();
+      assert.ok(!engine.view.window.open);
+    }
+  },
+
+  'the drugstore has one list of goods, however much Asuka buys'() {
+    const lists = new Set();
+    for (let seed = 1; seed <= 6; seed++) {
+      scene('asuka', 'scr_ts_matk', { seed, each: ({ view }) => {
+        const open = view.screens.filter(({ kind }) => kind === 'items');
+        assert.ok(open.length < 2, `${open.length} lists`);
+        for (const list of open) lists.add(list);
+      } });
+    }
+    assert.ok(lists.size > 6, 'nothing was bought'); // each sale of something she uses at once opens it again
   },
 
   'the story does not wait for its music, only the staff roll does'() {

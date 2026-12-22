@@ -124,6 +124,18 @@ export function pressOne({ engine, game, random }, { likes = {}, words = [] } = 
   return button;
 }
 
+/** What the player has to read must be in the light, with every word and every portrait in its place. */
+function readable({ view, screen }) {
+  const { window, tone, faces, screens } = view;
+  if (window.open && window.waiting) {
+    if (tone.alpha > 0 && !screens.some(({ kind }) => kind === 'change')) throw new Error('A line in the dark');
+    if (/\{\w+\}/.test(window.text)) throw new Error(`Nothing filled in: ${window.text}`);
+    for (const { name, x, y } of faces.values()) if (!Number.isFinite(x + y)) throw new Error(`The portrait ${name} has no place`);
+  }
+  if (screen?.kind === 'commands' && window.open) throw new Error(`A line left over the room: ${window.text}`);
+  if (screen && new Set(screens.map(({ kind }) => kind)).size < screens.length) throw new Error(`Open twice: ${screens.map(({ kind }) => kind)}`);
+}
+
 /** Go on until `done()`, pressing buttons and the key for the next line. */
 export function run(set, done, { limit = 20, choose = pressOne, ...how } = {}) {
   const { engine } = set;
@@ -131,6 +143,7 @@ export function run(set, done, { limit = 20, choose = pressOne, ...how } = {}) {
   let ticks = 0;
   while (!engine.finished && !done()) {
     if (++ticks % 4096 === 0 && performance.now() > until) throw new Error(`Too slow: ${ticks} frames`);
+    readable(engine);
     if (engine.screen) choose(set, how);
     else engine.press();
     engine.tick();

@@ -46,8 +46,8 @@ export function isSave(save, { rules, items }) {
     && [save.flags, save.values].every((group) => isObject(group) && Object.values(group).every(isAmount))
     && Array.isArray(save.week) && save.week.length === 7
     && save.week.every((day) => day === null || (isWhole(day.activity) && day.activity < 24 && typeof day.locked === 'boolean'))
-    && Array.isArray(save.words) && save.words.every(({ word, path } = {}) => (
-      (isWhole(word) || typeof word === 'string') && Array.isArray(path) && path.length === 6 && path.every(isAmount)))
+    && Array.isArray(save.words) && save.words.every((entry) => (
+      isObject(entry) && (isWhole(entry.word) || typeof entry.word === 'string') && Array.isArray(entry.path) && entry.path.length === 6 && entry.path.every(isAmount)))
     && Array.isArray(save.drawn) && save.drawn.length === dates.drawn.length
     && save.drawn.every((date) => Array.isArray(date) && date.length === 2 && date.every(isWhole));
 }

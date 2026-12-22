@@ -37,7 +37,7 @@ r15 item menu: 0 left, 1 chosen, 2 already 144 items, 3 too little money. r16 it
 | 1f `outfit, mood`, 20 | Show her, hide her. 0 is the current outfit or mood |
 | 45 `picture, outfit, calendar` | Change scene. Outfit 65535 or −1 shows no girl, 0 her current one. `ROOM` is her room. Crossfades, but after a fade out it opens the picture and fades in over 60 frames (`0x1b4a00`) |
 | 22 `x, y`, 23 `n, picture`, 24, 25 | Event picture: place, open, crossfade, close |
-| 12 `slot, x, y`, 13 `slot, frame, picture`, 14 `slot, frame, 10 pictures` | Portraits. 14 picks by her mood, the first for mood 1 |
+| 12 `slot, x, y`, 13 `slot, frame, picture`, 14 `slot, frame, 10 pictures` | Portraits. 14 picks by her mood, the first for mood 1. Without a 12 a portrait is at (20, 310) (`0x1b1c04`), and 26 closes portraits but leaves their places (`0x1b4970`) |
 | 15, 16 | Close one portrait, close all |
 | 2b, 2c, 2d | Calendar: open, close, update |
 | 0d, 0e, 23, 24, 45 | Also put the picture in the album |
@@ -89,7 +89,7 @@ Rules in order (`data/endings.json`). A rule fits when the mood is right (0: any
 - **Menu sounds** `rse0` to `rse7`: 0 cancel, 1 move, 2 decide, 6 not allowed.
 - **Activity icons:** place in `scd3` (from 1, five in a row, step 50 × 47, the last row starts at its third place), by activity 0 to 23: `1 7 15 10 14 22 2 23 23 11 19 21 3 20 4 5 8 17 6 18 12 9 16 13`. Activity 12 is 美術鑑賞 (`sa_sen2`, drawing), 13 is 絵画・演奏 (`sa_sen1`, violin). `scd2` holds the help pictures in reading order.
 - **Status triangle:** stat 23 (mind) at the top, 22 (body) and 21 (wits). Stats from 13 on are never shown as numbers.
-- **Portrait places:** slot 1 (490, 260), 2 (50, 80), 3 (482, 80), 4 (266, 120).
+- **Portrait places in battles:** slot 1 (490, 260), 2 (50, 80), 3 (482, 80), 4 (266, 120).
 - **7b parts:** 0 the logos `ci`, 1 opening, 2 title, 3 and 4 the menus of each girl.
 - **Staff roll:** `staff00` to `staff21`, 150 frames each, music 17. The movie `staff` is on the disc, but no script plays it; it is in the album's extras.
 - **Comic Market:** on the town map only on August 13 with item 40 (the catalogue of 85) and on December 31 with item 41 (86).

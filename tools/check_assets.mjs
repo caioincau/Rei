@@ -113,6 +113,15 @@ const tests = {
     assets.want(['a']);
     await until(() => assets.ready('a'));
   },
+  async 'what was given up can be asked for again at once'() {
+    const { assets, fails } = made({ a: 1 });
+    faults = {};
+    assets.want(['a']);
+    assets.leave(['a']);
+    assets.want(['a']);
+    await until(() => assets.ready('a'));
+    assert.equal(fails(), 0);
+  },
   async 'what the game waits for comes before what it may need'() {
     const { assets } = made(Object.fromEntries(Array.from({ length: 40 }, (_, n) => [`f${n}`, 1])));
     faults = {};

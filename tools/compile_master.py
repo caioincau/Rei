@@ -255,6 +255,15 @@ def restore(rei, asuka):
     assert start.args == [2, 0, 6] and test.args[:3] == [1, 4, 5]
     start.args[2], test.args[0] = 5, 3
 
+    # Christmas Eve on the way home with Rei, at 100 to 119 favour: the scene fades out, but its end is missing on
+    # both discs. It ran on into the one for 120 and more, 17 lines of it on a black screen. The two scenes for
+    # less than 100 and for more, earlier that evening, are parted by an end.
+    evening = rei['scr_ea040']
+    more = next(i for i, op in enumerate(evening) if op.code == 0x5b and op.args == [39, 4])
+    assert [op.code for op in evening[more - 3:more]] == [0x0c, 0x18, 0x26]
+    assert any(op.code == 0x4b and op.args[:3] == [0, 4, 120] and op.args[3] is evening[more] for op in evening)
+    evening.insert(more, Op(0x00))
+
     # Rei hurt in the 14th angel's attack: the PC version has the visit that night. The PS2 has it too, but
     # goes straight to the next day in hospital. Its own ending, a discharge two days later, stays unused.
     visit, battle = rei['scr_ea049'], rei['scr_ea048']
