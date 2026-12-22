@@ -29,9 +29,6 @@ CODES = {'\\1': '{surname}', '\\2': '{firstname}', '\\3': '{gold}', '\\4': '{pri
 CODES |= {f'${n}': f'{{word{n}}}' for n in range(8)} | {f'R{n}': f'{{number{n}}}' for n in range(4)}
 KNOWN = set(CODES.values()) | {'{said}'} | {f'{{topic{n}}}' for n in range(1, 7)}
 
-# Left out of d014 on purpose: a remark about a schoolgirl's figure.
-LEFT_OUT = {f'v2140{n}' for n in range(18, 26)}
-
 # Slips of the original repaired in compile_master.restore(). Any other difference from the discs is a problem.
 REPAIRS = {
     'rei scr_da29': 1,     # Rei's line labelled as the player's
@@ -241,7 +238,7 @@ def pc_scenes(extra):
         silent = [v for v in then if v not in now]
         if [v for v in then if v in now] != now:
             problems.append(f'{name}: voices out of order')
-        for voice in set(silent) - LEFT_OUT:
+        for voice in set(silent):
             expect(f'pc_{voice}' not in assets and voice not in disc, f'{name}: {voice} has a recording but is not played')
     return sum(name.startswith('pc_d') for name in extra)
 

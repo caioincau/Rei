@@ -5,7 +5,7 @@ a voice is what the voice says, with the speech recogniser's slips corrected aga
 A line without a voice survives only in Russian, so its Japanese is ours: `ours()` lists those.
 
 R Rei, U the player, S Asuka, H Hikari, anyone else by name before '：'. No speaker: narration.
-A list is one PC line shown on several pages. None leaves a PC line out.
+A list is one PC line shown on several pages.
 """
 import json
 from pathlib import Path
@@ -178,7 +178,10 @@ LINES = {
         'R：そうですか', 'U：今回のグラビアも、間違いなく成功だね', 'R：ありがとうございます',
         'U：最近撮影続きで学校に行けなくて、さみしくないかい？', 'R：別に',
         ['U：まだまだこれからも忙しいからね。体には気をつけなきゃね', 'U：体調の管理も、プロには必要な仕事だよ'],
-        None, None, None, None, None, None, None, None,  # left out: a remark about a schoolgirl's figure
+        'R：あの、聞いていいですか？', 'U：ん？', 'R：やっぱり、胸が、大きい方が好きですか？',
+        'U：何だよ急に。そりゃ嫌いじゃないが…', 'R：…', 'R：私、もう少し胸が欲しい…',
+        'U：そうかい？レイは今のままのレイが一番だよ。まあ、巨乳の綾波レイってのも悪かないと思うけどね',
+        'R：ちぇっ',
         'U：ほら、レイの一番の魅力は、その笑顔だから', 'R：…！', 'R：はい',
         ['現役女子高生モデル、綾波レイ。スポットライトをあびる彼女は、人気雑誌の表紙を次々と飾っていった。',
          'カメラマンの僕は、時がたつのも忘れて、彼女の表情のひとつひとつを写真に残していった。'],
@@ -285,8 +288,7 @@ def steps(name, pc):
             voice = args.strip().lower()
         elif op == 'print':
             line = next(lines)
-            if line is not None:
-                out.append(('line', voice, [line] if isinstance(line, str) else line))
+            out.append(('line', voice, [line] if isinstance(line, str) else line))
             voice = None
         elif op == 'se':
             out.append(('sound', SOUNDS[args.strip()]))

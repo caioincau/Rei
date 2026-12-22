@@ -27,7 +27,7 @@ Run step 1 again whenever you like. It keeps your work, fills in lines that come
 - The name in front of a line (`綾波「…」`) can be written as your language does it, for example `Rei: …`.
 
 ## Russian
-`ru_pc_seed.json` holds 6,418 lines from the Russian PC version, matched to this game's lines. The files for `ru` start with them. Their style is loose and there are typing errors, so treat them as a draft. Asuka's route, the quiz and most menus have no Russian yet.
+`ru_pc_seed.json` holds 6,426 lines from the Russian PC version, matched to this game's lines. The files for `ru` start with them. Their style is loose and there are typing errors, so treat them as a draft. Asuka's route, the quiz and most menus have no Russian yet.
 
 ## Fonts
 A new language gets a font that covers Latin, Greek and Cyrillic letters. For others, such as Korean or Chinese, change `font` in `data/lang/index.json`.

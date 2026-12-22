@@ -194,7 +194,7 @@ To rebuild: `compile_master.py`, `align_ds_text.py`, `check_data.py`.
 **For the engine in Phase 4:**
 - Five instructions of our own: `0xa0` she picks something she wants, `0xa1` show the item, `0xa2` is there money for it, `0xa3` keep a value in a flag, `0xa4` skip a DS-only passage. Flags 400–404 are ours; the PS2 stops at 310.
 - The word entry screen gets a "suggest a word" choice, which is how the DS plays it. Register 19 says what happened: 0 leave, 1 typed, 2 a suggested topic, 3 a word she does not know.
-- The protagonist voice switch uses the list `player_voices` in `rules.json` (1,743 recordings). It cannot look for the name in front of a line, because a translation may write that differently.
+- The protagonist voice switch uses the list `player_voices` in `rules.json` (1,746 recordings). It cannot look for the name in front of a line, because a translation may write that differently.
 - Text placeholders: `{surname}`, `{firstname}`, `{gold}`, `{price}`, `{item}`, `{outfit}`, `{word0-7}`, `{number0-3}`, `{said}`, `{topic1-6}`.
 - DS and PC album pictures have no ready-made thumbnail; shrink the picture.
 - The four beds of Rei's furnished room (blue, red, green, white), the plant and the wall picture are in the picture strip `r_rm_obj`.
@@ -220,8 +220,8 @@ To check: `python3 tools/validate_i18n.py`, `node tools/check_i18n.mjs`, `node t
 - **Interface wording:** 30 texts are printed by the PS2 and DS programs and 130 are painted in their pictures. The menu names are English in the Japanese originals too, so they stay English. 57 are ours, for things no version had (language, PC/PS2/DS switches, saving in a browser). 13 belong to the test page.
 - **Line breaks** follow the PS2's own rule: 16,123 of 16,163 Japanese lines break in the same place. The other 40 are oddities of the original, such as a run of ！ split over two rows. Words in other scripts stay whole.
 - **Long translations** shrink to fit the window, down to 60 %. Longer ones can have several pages, as seven lines of the DS script do.
-- **Russian:** 6,418 lines matched, 6,275 of the 8,227 in Rei's scripts. They are a draft with typing errors, and are not in the game.
-- **English** covers the menus, both stories, the DS lines, the word conversations and the quiz: all 239 menu texts and all 23,183 story, DS and quiz texts (100% translated, none left in Japanese). The wording follows `notes/english_style.md`.
+- **Russian:** 6,426 lines matched, 6,283 of the 8,235 in Rei's scripts. They are a draft with typing errors, and are not in the game.
+- **English** covers the menus, both stories, the DS lines, the word conversations and the quiz: all 239 menu texts and all 23,191 story, DS and quiz texts (100% translated, none left in Japanese). The wording follows `notes/english_style.md`.
 - **A sentence and its pieces** (the word conversations) always come from one language. In a translation, a word that opens a sentence gets a capital letter.
 
 **Our own wording, to review:** the 136 Japanese texts in `OURS` in `ui_text.py`, the scene titles and hints in `flowchart.py`, and the English.
