@@ -3,7 +3,6 @@
   ui_board_SHOP   the PC's item board for each of the eight shops, with the shop's own logo; ui_board_goods is plain.
                   Gamers is only on the PS2, so its board is the PC's frame with the PS2's stripes
   ui_schedule, ui_schedule_button, ui_album, ui_files   the PC's schedule, its button, the album, saving and loading
-  ui_place        the signs of park, cinema shop and exit on the PS2's town map: blank, chosen, pressed
   ui_logo         the title of the game with Asuka's part, from the PS2
   ui_window, ui_window_battle   the PC's two text windows, wide enough for the PS2's lines
   ui_quiz_title   the title picture of the DS's quiz without its name and its small print
@@ -27,11 +26,6 @@ GREY = (62, 90, 69)      # a square the PC paints where an icon goes
 
 def picture(name):
     return Image.open(CACHE / FOUND[name]['file']).convert('RGBA')
-
-
-def frame(name, n):
-    x, w, h = FOUND[name]['frames'][n][:3]
-    return picture(name).crop((x, 0, x + w, h))
 
 
 def outside(image):
@@ -135,18 +129,6 @@ def gamers():
     return image
 
 
-def signs():
-    """Three states of three places. The words go, the plate stays."""
-    out = []
-    for n in (7, 2, 10):
-        for state in (n, n + 11, n + 22):
-            plate = frame('map2', state)
-            w, h = plate.size
-            edge = (13 if n == 10 else 14) + (12 if state != n else 0)
-            out.append((across(plate, (edge, 0, w - edge, h)), -(w // 2), -(h // 2)))
-    return out
-
-
 def masked(name, mask, invert=True):
     """A PC picture with the picture that says where it is see-through: white is."""
     image = picture(name)
@@ -236,7 +218,6 @@ def main():
     fill(quiz, (5, 32, 184, 80), cross)
     show('quiz_title', quiz)
 
-    made.strip('ui_place', signs(), [], small=False)
     logo = picture('title_0')
     pixels = np.asarray(logo)[..., :3].max(axis=2) > 40
     rows, columns = np.where(pixels.any(axis=1))[0], np.where(pixels.any(axis=0))[0]

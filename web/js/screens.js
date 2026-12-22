@@ -324,10 +324,9 @@ const SIGNS = [[-222, 98], [-74, 98], [74, 98], [222, 98], [-222, 138], [-74, 13
 const SIGN_ORDER = [0, 1, 2, 3, 4, 5, 6, 7, 9, 8, 10]; // the fair is only there on its days, so it comes last
 const LEAVE = 10;
 const FAIR = 8;
-const PAINTED = { 7: 0, 2: 3, 10: 6 }; // signs whose word is ours to write: their place among the clean ones
 
 const town = {
-  pictures: () => ['map0', 'map1', 'map2', 'ui_place'],
+  pictures: () => ['map0', 'map1', 'map2'],
   layout({ event }, { engine, texts }) {
     const shown = SIGN_ORDER.filter((n) => n !== FAIR || event);
     return {
@@ -357,16 +356,9 @@ const town = {
     });
     if (!screen.active) return;
     pen.fill('#000', 0, cy + 72 * SY, STAGE.width, 160 * SY, 0.35);
-    for (const { id, label, x, y, w, h } of town.layout(screen, game).buttons) {
+    for (const { id, x, y, w, h } of town.layout(screen, game).buttons) {
       const n = Number(id.slice(5));
-      const state = over(n) ? 1 : 0;
-      const [mx, my] = [x + w / 2, y + h / 2];
-      if (n in PAINTED) {
-        pen.sprite('ui_place', PAINTED[n] + state, mx, my);
-        pen.text(label, x + 14, y, w - 28, h, { size: 18, edge: '#10202c' });
-      } else {
-        pen.sprite('map2', n + 11 * state, mx, my);
-      }
+      pen.sprite('map2', over(n) ? n + 11 : n, x + w / 2, y + h / 2);
     }
   },
 };

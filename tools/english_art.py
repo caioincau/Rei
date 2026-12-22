@@ -278,9 +278,9 @@ def board_sphere(name):
 
 @art('map2')
 def signs(name):
-    """Three signs, each blank, chosen and pressed: large frames with the same face as the small one."""
+    """Four signs, each blank, chosen and pressed: large frames with the same face as the small one."""
     image, frames = picture(name), entries()[name]['frames']
-    for n in (6, 17, 28, 8, 19, 30, 9, 20, 31):
+    for n in (6, 17, 28, 7, 18, 29, 8, 19, 30, 9, 20, 31):
         x, w, _ = frames[n][:3]
         x0, y0, wide, high = (1, 1, 140, 34) if w == 142 else (9, 10, 160, 38)
 
@@ -291,6 +291,10 @@ def signs(name):
             old = ink(image, part(0.15, 0.31, 0.86, 0.9), dark(118 if pale else 130), 2)
             image = across(image, old)
             image = place(image, letters('Matsumoto Kiyoshi', 'arial-black', '#1e190f' if pale else '#140c00', 200, slant=0.28), part(0.14, 0.38, 0.86, 0.84))
+        elif n in (7, 18, 29):
+            image = across(image, area(image, part(0.27, 0.14, 0.73, 0.84)))
+            word = letters('PARK', 'round', '#f2f6f7', 200, stroke=0.075, edge='#71837f' if pale else '#4b8797', space=0.1)
+            image = place(image, word, part(0.2, 0.22, 0.8, 0.78))
         elif n in (8, 19, 30):
             old = ink(image, part(0.2, 0.03, 0.8, 0.94), lambda r, g, b: r > b + 14, 2.5)
             image = across(image, old)
