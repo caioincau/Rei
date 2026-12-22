@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="dark">
+  <title>綾波育成計画 Master Edition</title>
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="js/main.js" onerror="arriving.hidden = true; offline.hidden = false"></script>
+  <noscript><style>#arriving { display: none; }</style></noscript>
+</head>
+<body>
+  <!-- The only words outside data/lang: they show when the language files cannot. -->
+  <div id="arriving" class="offline arriving">
+    <p>読み込み中</p>
+    <p lang="en">Loading</p>
+  </div>
+  <div id="offline" class="offline" hidden>
+    <p>読み込めませんでした。通信状態を確認して、ページを開き直して下さい。</p>
+    <p lang="en">The game did not load. Check your connection, then reload the page.</p>
+  </div>
+  <noscript>
+    <p>このゲームにはJavaScriptが必要です。</p>
+    <p lang="en">This game needs JavaScript.</p>
+  </noscript>
+
+  <main id="main" hidden>
+    <div id="screen" class="screen">
+      <canvas id="canvas" width="800" height="600" aria-hidden="true"></canvas>
+      <button type="button" id="next" class="next" data-label="ui:page.continue" hidden></button>
+      <div id="menu" class="menu" role="group" hidden></div>
+      <p id="loading" class="loading" data-text="ui:page.loading" hidden></p>
+      <div id="problem" class="problem" role="alert" hidden>
+        <p data-text="ui:page.failed"></p>
+        <button type="button" id="retry" data-text="ui:page.retry"></button>
+      </div>
+      <div id="start" class="start">
+        <h1 data-text="ui:page.title"></h1>
+        <button type="button" id="begin" data-text="ui:page.start"></button>
+        <p data-text="ui:page.keys"></p>
+      </div>
+    </div>
+    <p id="line" class="visually-hidden" aria-live="polite"></p>
+  </main>
+
+  <p id="notice" class="notice" role="status"></p>
+</body>
+</html>

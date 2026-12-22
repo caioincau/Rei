@@ -1,0 +1,27 @@
+{
+  "languages": [
+    {
+      "id": "ja",
+      "label": "日本語",
+      "parts": [
+        "ui",
+        "story",
+        "ds",
+        "quiz"
+      ],
+      "font": "\"Hiragino Kaku Gothic ProN\", \"Yu Gothic Medium\", \"Yu Gothic\", Meiryo, \"Noto Sans CJK JP\", \"Noto Sans JP\", sans-serif"
+    },
+    {
+      "id": "en",
+      "label": "English",
+      "parts": [
+        "ui",
+        "story",
+        "ds",
+        "quiz"
+      ],
+      "font": "\"Helvetica Neue\", Arial, \"Noto Sans\"",
+      "complete": true
+    }
+  ]
+}

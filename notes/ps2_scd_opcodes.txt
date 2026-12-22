@@ -1,0 +1,155 @@
+  0x00 (  0) @0x001b6618 ( 40B): PopDataAddr
+  0x01 (  1) @0x001b6640 ( 80B): GetString -> GetString -> strcat -> LoadScriptPlay
+  0x02 (  2) @0x001b6690 ( 40B): GetScrAddrData -> ResetPlay
+  0x03 (  3) @0x001b66b8 ( 64B): GetScrValData -> ChangeControlMode
+  0x04 (  4) @0x001b66f8 ( 24B): GetScrAddrData
+  0x05 (  5) @0x001b6710 ( 40B): GetScrAddrData -> PushDataAddr
+  0x06 (  6) @0x001b6618 ( 40B): PopDataAddr
+  0x07 (  7) @0x001b6738 ( 88B): GetScrValData -> GetScrValData
+  0x08 (  8) @0x001b6790 ( 24B): GetScrValData
+  0x09 (  9) @0x001b67a8 ( 24B): OpenTextWin
+  0x0a ( 10) @0x001b67c0 ( 88B): memset -> GetString -> EmbeddingString -> PutTextWin -> ChangeControlMode
+  0x0b ( 11) @0x001b6818 ( 24B): ChangeControlMode
+  0x0c ( 12) @0x001b6830 ( 16B): CloseGlobalMsgWin
+  0x0d ( 13) @0x001b6840 ( 72B): GetString ->  -> OpenBg ->  -> g_SetAlbumFlag
+  0x0e ( 14) @0x001b6888 ( 88B): GetString ->  -> OverlapBg ->  -> g_SetAlbumFlag -> ChangeControlMode
+  0x0f ( 15) @0x001b68e0 ( 40B): Show -> FadeIn -> ChangeControlMode
+  0x10 ( 16) @0x001b6908 ( 32B): FadeOut -> ChangeControlMode
+  0x11 ( 17) @0x001b6928 ( 24B): Close
+  0x12 ( 18) @0x001b6940 ( 88B): GetScrValData -> GetScrValData -> GetScrValData -> SetFaceLocate
+  0x13 ( 19) @0x001b6998 (104B): GetScrValData -> GetScrValData -> GetString ->  -> OpenFace -> 
+  0x14 ( 20) @0x001b6a00 (104B): GetScrValData -> GetScrValData -> GetString -> OpenFaceEx
+  0x15 ( 21) @0x001b6a68 ( 40B): GetScrValData -> CloseFace
+  0x16 ( 22) @0x001b6a90 ( 16B): CloseFaceAll
+  0x17 ( 23) @0x001b6aa0 ( 56B): GetScrValData -> FadeIn -> ChangeControlMode
+  0x18 ( 24) @0x001b6ad8 (112B): GetScrValData -> GetScrValData -> FadeOut -> WhiteOut -> ChangeControlMode
+  0x19 ( 25) @0x001b6b48 ( 96B): GetScrValData -> GetScrValData -> GetInstance -> BGMPlay
+  0x1a ( 26) @0x001b6ba8 ( 40B): GetInstance -> BGMStop
+  0x1b ( 27) @0x001b6bd0 ( 64B): GetScrValData -> GetScrValData -> GetInstance -> PEPlay
+  0x1c ( 28) @0x001b6c10 ( 48B): GetScrValData -> GetInstance -> VoicePlay
+  0x1d ( 29) @0x001b6c40 ( 24B): GetScrValData
+  0x1e ( 30) @0x001b6c58 ( 32B): GetInstance -> PEStop
+  0x1f ( 31) @0x001b6c78 ( 64B): GetScrValData -> GetScrValData -> Open
+  0x20 ( 32) @0x001b6cb8 ( 24B): Close
+  0x21 ( 33) @0x001b9210 ( 40B): 
+  0x22 ( 34) @0x001b6cd0 ( 64B): GetScrValData -> GetScrValData -> SetLocate
+  0x23 ( 35) @0x001b6d10 ( 96B): GetScrValData -> GetString ->  -> OpenEvent ->  -> g_SetAlbumFlag
+  0x24 ( 36) @0x001b6d70 ( 96B): GetScrValData -> GetString ->  -> OverlapEvent ->  -> g_SetAlbumFlag
+  0x25 ( 37) @0x001b6dd0 ( 24B): Close
+  0x26 ( 38) @0x001b6de8 ( 16B): InitScene
+  0x27 ( 39) @0x001b6df8 ( 48B): GetScrValData -> ChangeControlMode
+  0x28 ( 40) @0x001b6e28 ( 32B): OpenCommand -> ChangeControlMode
+  0x29 ( 41) @0x001b6e48 ( 32B): CloseCommand -> ChangeControlMode
+  0x2a ( 42) @0x001b6e68 ( 40B): SelectCommand -> ChangeControlMode
+  0x2b ( 43) @0x001b6e90 ( 16B): OpenCalendar
+  0x2c ( 44) @0x001b6ea0 ( 16B): CloseCalendar
+  0x2d ( 45) @0x001b6eb0 ( 16B): UpdateCalendar
+  0x2e ( 46) @0x001b6ec0 ( 32B): OpenSchedule -> ChangeControlMode
+  0x2f ( 47) @0x001b6ee0 ( 40B): CloseSchedule -> ChangeControlMode
+  0x30 ( 48) @0x001b6f08 ( 32B): SelectSchedule -> ChangeControlMode
+  0x31 ( 49) @0x001b6f28 ( 88B): GetScrValData -> TownMap_Open -> TownMap_Open -> TownMap_Active -> ChangeControlMode
+  0x32 ( 50) @0x001b6f80 ( 32B): TownMap_Close -> ChangeControlMode
+  0x33 ( 51) @0x001b9210 ( 40B): 
+  0x34 ( 52) @0x001b6fa0 ( 16B): ItemMenu_Initialize
+  0x35 ( 53) @0x001b6fb0 (360B): GetScrValData -> g_GetGirlKind -> ItemMenu_Open -> g_MakeDressList -> g_GetGirlKind -> ItemMenu_Open -> g_GetGirlKind -> ItemMenu_GetItemsTable -> g_GetGirlKind -> ItemMenu_Open -> ItemMenu_SetMoney -> ChangeControlMode
+  0x36 ( 54) @0x001b7118 ( 32B): ItemMenu_Close -> ChangeControlMode
+  0x37 ( 55) @0x001b7138 ( 40B): ItemMenu_Active -> ItemMenu_SetMoney -> ChangeControlMode
+  0x38 ( 56) @0x001b7160 ( 16B): ItemMenu_Finalize
+  0x39 ( 57) @0x001b7170 (104B): GetScrValData -> OpenStatus -> ChangeControlMode -> OpenAddStatus -> ChangeControlMode
+  0x3a ( 58) @0x001b71d8 ( 40B): CloseStatus -> ChangeControlMode
+  0x3b ( 59) @0x001b7200 ( 96B): GetScrValData -> GetScrValData
+  0x3c ( 60) @0x001b7260 ( 24B): memset
+  0x3d ( 61) @0x001b7278 (120B): GetScrValData -> GetString -> GetScrAddrData
+  0x3e ( 62) @0x001b72f0 ( 80B): GetScrValData -> GetScrValData -> OpenSelectWindow -> ChangeControlMode
+  0x3f ( 63) @0x001b7340 ( 24B): memset
+  0x40 ( 64) @0x001b7358 ( 64B): GetScrValData -> GetScrAddrData
+  0x41 ( 65) @0x001b7398 ( 64B): GetScrValData
+  0x42 ( 66) @0x001b73d8 ( 72B): GetScrValData -> PushDataAddr
+  0x43 ( 67) @0x001b7420 ( 72B): GetScrValData -> rand
+  0x44 ( 68) @0x001b7468 ( 80B): GetScrValData -> PushDataAddr -> rand
+  0x45 ( 69) @0x001b74b8 (128B): GetString -> GetScrValData -> GetScrValData ->  -> ChangeScene ->  -> g_SetAlbumFlag -> ChangeControlMode
+  0x46 ( 70) @0x001b7538 ( 40B): g_AddOneDay -> UpdateCalendar
+  0x47 ( 71) @0x001b7560 ( 64B): GetScrValData -> GetScrValData
+  0x48 ( 72) @0x001b75a0 ( 80B): GetScrValData -> GetScrValData
+  0x49 ( 73) @0x001b75f0 (128B): GetScrValData -> GetScrValData -> GetScrValData -> GetScrValData -> OperationScrRegVal
+  0x4a ( 74) @0x001b7670 (144B): GetScrValData -> GetScrValData -> GetScrValData -> GetScrValData -> OperationScrRegVal
+  0x4b ( 75) @0x001b7700 (120B): GetScrValData -> GetScrValData -> GetScrValData -> GetScrAddrData -> ComparisonScrVal
+  0x4c ( 76) @0x001b7778 (136B): GetScrValData -> GetScrValData -> GetScrValData -> GetScrAddrData -> ComparisonScrVal
+  0x4d ( 77) @0x001b7800 ( 48B): GetScrValData -> g_GetTodayScheduleNo
+  0x4e ( 78) @0x001b7830 (104B): GetScrValData -> GetScrValData -> GetScrValData -> rand
+  0x4f ( 79) @0x001b7898 ( 56B): GetScrValData -> GetScrValData -> g_SetGameFlag
+  0x50 ( 80) @0x001b78d0 ( 72B): GetScrValData -> GetScrValData -> g_GetGameFlag
+  0x51 ( 81) @0x001b7968 ( 80B): GetScrValData -> GetScrValData -> GetScrAddrData -> g_GetGameFlag
+  0x52 ( 82) @0x001b79b8 ( 72B): GetScrValData -> GetScrValData -> g_GetParamViewValue
+  0x53 ( 83) @0x001b7a00 ( 72B): GetScrValData -> GetScrValData -> g_AddParamValue
+  0x54 ( 84) @0x001b7a48 ( 96B): GetScrValData -> GetScrValData
+  0x55 ( 85) @0x001b7aa8 ( 56B): GetScrValData -> g_DressNo2ItemNo
+  0x56 ( 86) @0x001b7ae0 ( 56B): GetScrValData -> g_ItemNo2DressNo
+  0x57 ( 87) @0x001b7b18 ( 80B): GetScrValData -> GetScrValData -> g_GetRoomItemNo
+  0x58 ( 88) @0x001b7b68 ( 72B): GetScrValData -> GetScrValData -> g_SetRoomItemNo
+  0x59 ( 89) @0x001b7bb0 ( 48B): GetScrValData -> g_GetGirlState
+  0x5a ( 90) @0x001b7be0 ( 72B): GetScrValData -> GetScrValData -> g_GetGameVal
+  0x5b ( 91) @0x001b7c28 ( 64B): GetScrValData -> GetScrValData -> g_SetGameVal
+  0x5c ( 92) @0x001b7c68 ( 88B): GetScrValData -> GetScrValData -> g_GetGameVal
+  0x5d ( 93) @0x001b7cc0 ( 88B): GetScrValData -> GetScrValData -> g_SetGameVal
+  0x5e ( 94) @0x001b7918 ( 80B): GetScrValData -> memset -> InputKeyboard -> ChangeControlMode
+  0x5f ( 95) @0x001b7d18 ( 96B): rand -> GetScrValData -> GetScrAddrData
+  0x60 ( 96) @0x001b7d78 (104B): rand -> GetScrValData -> GetScrAddrData -> PushDataAddr
+  0x61 ( 97) @0x001b7de0 ( 96B): GetScrValData -> GetScrValData -> g_ChoiceMostParamNo -> g_Choice2ndParamNo
+  0x62 ( 98) @0x001b7e40 ( 48B): GetScrValData -> g_ChoiceFavorNo
+  0x63 ( 99) @0x001b7e70 ( 16B): ClearAddParamBuf
+  0x64 (100) @0x001b7e80 (104B): GetScrValData -> GetScrValData -> GetScrValData -> GetScrValData -> EntryAddParamBuf
+  0x65 (101) @0x001b7ee8 ( 16B): g_ReflectionChangeParam
+  0x66 (102) @0x001b7ef8 ( 72B): GetScrValData -> GetScrValData -> g_CheckEventDate
+  0x67 (103) @0x001b7f40 (112B): GetString -> GetScrValData -> GetScrValData ->  -> PlayMovie -> 
+  0x68 (104) @0x001b7fb0 ( 16B): StopMovie
+  0x69 (105) @0x001b7fc0 ( 48B): GetScrValData -> ChangeControlMode
+  0x6a (106) @0x001b7ff0 ( 96B): GetScrValData -> GetScrValData -> GetScrAddrData
+  0x6b (107) @0x001b8050 ( 88B): GetScrValData -> GetScrValData
+  0x6c (108) @0x001b80a8 ( 80B): GetScrValData -> GetScrValData
+  0x6d (109) @0x001b80f8 ( 16B): g_ClearSchedule
+  0x6e (110) @0x001b8108 ( 88B): GetScrValData -> GetScrValData -> g_GteMentalKeyword
+  0x6f (111) @0x001b8160 ( 32B): OpenMentalCare -> ChangeControlMode
+  0x70 (112) @0x001b8180 (304B): GetScrValData -> GetID -> GetScrValData -> GetScrValData -> GetScrValData -> GetScrValData -> GetScrValData -> GetScrValData -> GetScrAddrData -> g_CheckMentalCategory
+  0x71 (113) @0x001b82b0 (264B): GetScrValData -> GetScrValData -> GetScrValData -> GetScrValData -> GetScrValData -> GetScrValData -> GetScrValData -> GetWord -> memset -> strcpy
+  0x72 (114) @0x001b83b8 (144B): GetScrValData -> GetWordRand -> memset -> strcpy
+  0x73 (115) @0x001b8448 (160B): memset -> GetScrValData -> GetScrValData -> GetString -> GetScrAddrData -> EmbeddingString -> ComparisonScrStr
+  0x74 (116) @0x001b84e8 ( 80B): GetScrValData -> GetString -> strcpy
+  0x75 (117) @0x001b8598 ( 56B): GetScrValData -> g_AddGold
+  0x76 (118) @0x001b85d0 ( 80B): GetScrValData -> g_GetGold
+  0x77 (119) @0x001b8620 ( 56B): GetScrValData -> SetItemChangeParam
+  0x78 (120) @0x001b8658 ( 56B): GetScrValData -> g_AddItem
+  0x79 (121) @0x001b8690 (104B): GetScrValData -> GetScrValData -> g_IsCarryItem
+  0x7a (122) @0x001b86f8 ( 80B): GetScrValData -> g_GetGirlKind -> g_GetGameItemPrice -> g_AddGold
+  0x7b (123) @0x001b8748 ( 80B): GetScrValData -> GetScrValData -> TitleExec -> ChangeControlMode
+  0x7c (124) @0x001b8798 ( 72B): GetScrValData -> Album_Open -> ChangeControlMode
+  0x7d (125) @0x001b87e0 ( 32B): OptionMenu_Open -> ChangeControlMode
+  0x7e (126) @0x001b8838 ( 96B): Hide -> GetScrValData -> g_GetGirlKind -> OpenSaveLoad -> ChangeControlMode
+  0x7f (127) @0x001b8800 ( 56B): Hide -> g_GetGirlKind -> OpenSaveLoad -> ChangeControlMode
+  0x80 (128) @0x001b8898 ( 72B): memset -> memset -> GetScrValData -> BattleStatus_Initialize
+  0x81 (129) @0x001b88e0 ( 80B): GetScrValData -> GetScrValData -> BattleStatus_Open
+  0x82 (130) @0x001b8930 (104B): GetScrValData -> GetScrValData -> BattleStatus_StartBlink
+  0x83 (131) @0x001b8998 ( 72B): GetScrValData -> GetScrValData
+  0x84 (132) @0x001b89e0 ( 72B): GetScrValData -> GetScrValData
+  0x85 (133) @0x001b8a28 ( 72B): GetScrValData -> GetScrValData
+  0x86 (134) @0x001b8a70 ( 40B): GetScrValData -> BattleStatus_Close
+  0x87 (135) @0x001b8a98 (432B): GetScrValData -> GetString -> GetScrValData -> GetScrValData -> GetScrValData -> GetScrValData -> GetScrValData -> SetBattleObjResouce -> BattleObject_Open -> BattleObject_Fade -> BattleObject_Fade ->  -> BattleObject_Play
+  0x88 (136) @0x001b8c48 ( 56B): GetScrValData -> GetScrValData -> BattleObject_Play
+  0x89 (137) @0x001b8c80 (104B): GetScrValData -> GetScrValData -> GetScrValData -> BattleObject_Fade
+  0x8a (138) @0x001b8ce8 (104B): GetScrValData -> GetScrValData -> GetScrValData -> GetScrValData -> BattleObject_Blink
+  0x8b (139) @0x001b8d78 (176B): GetScrValData -> GetScrValData -> GetScrValData -> GetScrValData -> GetScrValData -> GetScrValData -> BattleObject_Move
+  0x8c (140) @0x001b8e28 (184B): GetScrValData -> GetScrValData -> GetScrValData -> GetScrValData -> BattleObject_Move
+  0x8d (141) @0x001b8d50 ( 40B): GetScrValData -> CloseBattleObject
+  0x8e (142) @0x001b8ee0 ( 80B): GetScrValData -> GetString -> SetBattleObjOverlap -> ChangeControlMode
+  0x8f (143) @0x001b8ff0 ( 40B): FreeBattleModule -> ChangeControlMode
+  0x90 (144) @0x001b9018 ( 48B): GetScrValData -> g_GetEnddingNo
+  0x91 (145) @0x001b91d0 ( 24B): GetString
+  0x92 (146) @0x001b9048 ( 40B): GetScrValData -> g_InitialGameBuf
+  0x93 (147) @0x001b9070 ( 72B): GetScrValData -> GetScrValData -> g_SetGameDate -> UpdateCalendar
+  0x94 (148) @0x001b90b8 ( 88B): GetScrValData -> g_FindGirlCgName
+  0x95 (149) @0x001b91e8 ( 40B): GetScrValData
+  0x96 (150) @0x001b9110 ( 64B): GetScrValData
+  0x97 (151) @0x001b9150 ( 80B): GetScrValData
+  0x98 (152) @0x001b91a0 ( 48B): FadeIn -> OpenSaveLoad -> ChangeControlMode
+  0x99 (153) @0x001b8f30 (192B): FadeIn -> GetScrValData -> GetScrValData -> GetScrValData -> GetScrValData -> GetScrValData -> BattleObject_Blink
+  0x9a (154) @0x001b8538 ( 96B): GetScrValData -> GetScrValData -> GetTalkMessage

@@ -1,0 +1,10 @@
+# The original discs, what the tools extract from them, and the built site
+/sources/
+/work/*
+!/work/ps2_png.py
+!/work/dis.sh
+/dist/
+
+__pycache__/
+*.pyc
+.DS_Store

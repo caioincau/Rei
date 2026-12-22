@@ -1,0 +1,101 @@
+/* Draft without a design brief: everything here is borrowed from the game's own interface.
+   Black: a letterbox, so nothing competes with the game picture.
+   Navy and steel: the frames of the game's windows. They mark what can be pressed.
+   White: the frame of whatever the mouse or the keyboard is on, as on the game's own buttons.
+   Type: the same system face as the dialogue, so page and game read as one. */
+:root {
+  --letterbox: #000;
+  --window-top: #0b1c46;
+  --window-bottom: #0d3f86;
+  --steel: #86a3c3;
+  --text: #f2f6fb;
+  --muted: #b3c3d6;
+  --radius: 6px;
+  color-scheme: dark;
+  font-family: var(--font, sans-serif); /* js/main.js sets it to the language's own */
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  grid-template: 1fr / minmax(0, 1fr);
+  background: var(--letterbox);
+  color: var(--text);
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+
+button, select, input[type="range"], label:has(input, select) { cursor: pointer; }
+button, select { font: inherit; color: inherit; }
+[aria-disabled="true"] { cursor: not-allowed; }
+/* No ring: the game lights up the button the keyboard is on, and the page's own controls get a white frame.
+   High contrast modes hide those colours and show this outline instead. */
+:focus-visible { outline: 3px solid transparent; outline-offset: 2px; }
+
+.offline, noscript { grid-area: 1 / 1; padding: 2rem 1.25rem; text-align: center; place-self: center; }
+.arriving { animation: arriving 0s 0.5s backwards; } /* a fast line never shows it */
+@keyframes arriving { from { visibility: hidden; } }
+
+/* --- Game screen --- */
+main { grid-area: 1 / 1; display: grid; place-items: center; }
+.screen {
+  position: relative;
+  width: min(100vw, 100dvh * 4 / 3);
+  aspect-ratio: 4 / 3;
+  container-type: size;
+}
+.screen canvas { display: block; width: 100%; height: 100%; }
+.next { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
+.next:focus-visible { outline-offset: -3px; }
+
+/* The menu's controls are drawn on the canvas. These lie over them, invisible. */
+.menu { position: absolute; inset: 0; }
+.menu > * { position: absolute; margin: 0; }
+.menu button { padding: 0; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
+.menu input, .menu select {
+  padding-inline: 0.6em;
+  border: 2px solid var(--steel);
+  border-radius: 0;
+  background: var(--window-top);
+  color: var(--text);
+  font: 600 max(16px, 2.5cqw) / 1.2 var(--font, sans-serif);
+}
+.menu select { font-size: max(12px, 2.2cqw); padding-block: 0; }
+.menu :is(input, select):is(:hover, :focus-visible) { border-color: var(--text); background: var(--window-bottom); }
+.menu input.light { background: #fff; color: #1b2f5c; border-color: #6d8fd6; }
+.menu input.light:is(:hover, :focus-visible) { border-color: #1b2f5c; }
+/* A slider is drawn like the buttons. Its handle is as wide as the drawn one, so both stand in the same place. */
+.menu input[type="range"] { --handle: 3cqw; appearance: none; padding: 0; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
+.menu input::-webkit-slider-runnable-track { height: 100%; }
+.menu input::-webkit-slider-thumb { appearance: none; width: var(--handle); height: 100%; }
+.menu input::-moz-range-thumb { width: var(--handle); height: 100%; border: 0; border-radius: 0; background: none; }
+
+.loading { position: absolute; right: 2%; bottom: 2%; margin: 0; padding: 0.25em 1em; background: #000c; color: var(--text); font-size: max(12px, 2.2cqw); }
+.problem, .start { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1rem; padding: 1rem 8%; text-align: center; }
+.problem { background: #000d; }
+.start { background: var(--letterbox); }
+.start h1 { margin: 0; font-size: clamp(1.25rem, 5cqw, 2.5rem); line-height: 1.25; text-wrap: balance; }
+.start p, .problem p { margin: 0; max-width: 34em; color: var(--muted); font-size: clamp(0.8125rem, 2.2cqw, 1rem); text-wrap: pretty; }
+
+/* --- Buttons of the page --- */
+.start button, .problem button {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 2px solid var(--steel);
+  border-radius: var(--radius);
+  background: var(--window-top);
+  white-space: nowrap;
+}
+.start button { min-height: 52px; padding-inline: 2rem; font-size: 1.125rem; font-weight: 600; }
+:is(.start, .problem) button:is(:hover, :focus-visible) { border-color: var(--text); background: var(--window-bottom); }
+:is(.start, .problem) button:active { background: #000; }
+
+/* At the top, where it covers no button of the settings and not the dialogue. */
+.notice { position: fixed; inset: env(safe-area-inset-top) 0 auto; margin: 0 auto; width: fit-content; max-width: 100%; padding: 0.5rem 1rem; background: #000d; font-weight: 600; text-align: center; }
+.notice:empty { display: none; }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

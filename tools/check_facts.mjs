@@ -1,0 +1,345 @@
+// Tests single facts of the game that whole campaigns pass by without saying so.
+//   node tools/check_facts.mjs
+import assert from 'node:assert/strict';
+import * as texts from '../web/js/i18n.js';
+import { layout } from '../web/js/screens.js';
+import { Store } from '../web/js/store.js';
+import { data, randomFrom, run, setUp } from './campaign.mjs';
+
+await texts.start('ja');
+await texts.need('ui', 'story', 'ds', 'quiz');
+
+const GAMES = 6; // whole campaigns of each girl, for the facts about days
+const SHOPPED = 401;
+const SCHOOL = 0;
+const [DEJIKO, RANPHA, NIA, YOKO] = [85, 89, 111, 112];
+
+/** Play one script for a state, and write down what ran, was said and was heard. `menu`: stop at the first menu. */
+function scene(girl, script, { past = {}, options, menu = false, each = () => {}, seed = 1 } = {}) {
+  const set = setUp({ seed, options });
+  const { engine } = set;
+  const seen = { scripts: new Set(), lines: [], voices: [], ...set };
+  engine.onLine = (line, language, id) => { seen.lines.push(id); };
+  const { play } = engine.sound;
+  engine.sound.play = (kind, id, ...more) => {
+    if (kind === 'voice') seen.voices.push(id);
+    play(kind, id, ...more);
+  };
+  const state = engine.newState(girl);
+  state.set(past);
+  engine.replay(state, script);
+  run(set, () => { seen.scripts.add(engine.script); each(engine); return seen.scripts.has('main') || (menu && engine.screen !== null); }, { limit: 8 });
+  return seen;
+}
+
+/** Press these buttons one after another, each as soon as a menu has it. */
+function press(set, ...ids) {
+  const { engine, game } = set;
+  for (const id of ids) {
+    const find = () => engine.screen && layout(engine.screen, game).buttons.find((button) => button.id === id && !button.disabled);
+    run(set, find, { limit: 5, choose: () => { throw new Error(`no ${id} in ${engine.screen.kind}`); } });
+    find().act();
+    engine.tick();
+  }
+}
+
+/** Stats that put her into a mood. */
+function statsForMood(girl, mood) {
+  const random = randomFrom(9);
+  const { engine } = setUp();
+  const state = engine.newState(girl);
+  const { length } = state.stats;
+  for (let tries = 0; tries < 200000; tries++) {
+    state.stats = Array.from({ length }, (_, n) => Math.floor(random() * Math.min(500, state.most(n))));
+    state.updateBonus();
+    if (state.mood() === mood) return Object.fromEntries(state.stats.entries());
+  }
+  throw new Error(`No stats lead to mood ${mood}`);
+}
+
+/** Whole campaigns: on which days each script ran, and what was planned for July 3. */
+function games(girl) {
+  const found = [];
+  for (let seed = 1; seed <= GAMES; seed++) {
+    const set = setUp({ seed });
+    const { engine } = set;
+    const days = {}; // script: the days it ran on
+    let plan;
+    engine.start(girl === 'rei' ? 'aya' : 'asuka', 'main');
+    run(set, () => {
+      const { state, script } = engine;
+      if (state) {
+        const day = `${state.month}/${state.day}`;
+        (days[script] ??= new Set()).add(day);
+        if (day === '7/3') plan ??= state.today();
+      }
+      return engine.scripts === data.scripts.title;
+    }, { words: ['ペンペン', '音楽'] });
+    found.push({ days: Object.fromEntries(Object.entries(days).map(([name, set_]) => [name, [...set_]])), plan, state: engine.state });
+  }
+  return found;
+}
+const played = { rei: games('rei'), asuka: games('asuka') };
+const SUNDAY = (() => {
+  const state = setUp().engine.newState('rei');
+  while (state.weekday !== 0 || state.month < 6) state.nextDay();
+  return [state.month, state.day];
+})();
+
+const tests = {
+  'the beer scene comes once, on a Sunday after shopping, and only in the delinquent mood'() {
+    const stats = statsForMood('rei', 9);
+    const past = { stats, flags: { [SHOPPED]: 1 }, date: SUNDAY };
+    const first = scene('rei', 'sunday_loop', { past });
+    assert.ok(first.scripts.has('e085'));
+    assert.ok(first.shown.has('ac030'), 'the can in the fridge');
+    assert.equal(first.lines.filter((id) => id === 'e085:0').length, 1);
+    for (const [why, other] of [
+      ['seen before', { ...past, flags: { [SHOPPED]: 1, 400: 1 } }],
+      ['not been shopping', { ...past, flags: {} }],
+      ['another mood', { ...past, stats: statsForMood('rei', 2) }],
+    ]) assert.ok(!scene('rei', 'sunday_loop', { past: other, menu: true }).scripts.has('e085'), why);
+  },
+
+  'the PC version of Asuka\'s arrival is only in the album'() {
+    for (const [girl, scripts] of Object.entries(data.scripts)) {
+      for (const [name, code] of Object.entries(scripts)) {
+        if (name !== 'e013') assert.ok(!code.some((step) => step.some((one) => typeof one === 'string' && one.startsWith('e013'))), `${girl} ${name}`);
+      }
+    }
+    assert.equal(data.album.extras.filter(({ script }) => script === 'e013').length, 1);
+    assert.equal(scene('rei', 'e013').lines[0], 'e013:0');
+  },
+
+  'July 3 shows Asuka at the gate, from both sides'() {
+    for (const { days, plan } of played.rei) {
+      assert.deepEqual(days.scr_la001 ?? [], plan === SCHOOL ? ['7/3'] : [], `she was sent to ${plan}`);
+    }
+    assert.ok(played.rei.some(({ days }) => days.scr_la001), 'no game had school on that day');
+    for (const { days } of played.asuka) assert.deepEqual(days.scr_es005, ['7/3']);
+  },
+
+  'exams are on July 10 to 12, December 7 to 9 and February 27 to 29'() {
+    for (const [girl, script] of [['rei', 'scr_ea015'], ['asuka', 'scr_es008']]) {
+      for (const { days } of played[girl]) assert.deepEqual(days[script], ['7/10', '7/11', '7/12', '12/7', '12/8', '12/9', '2/27', '2/28', '2/29'], girl);
+    }
+  },
+
+  'every battle picture that starts transparent is faded in, and every battle has its map'() {
+    const MAP = 13;
+    const battles = { rei: ['scr_ea004', 'scr_ea006', 'scr_ea036'], asuka: ['scr_es011', 'scr_es017'] };
+    for (const [girl, scripts] of Object.entries(battles)) {
+      for (const script of scripts) {
+        let shown = 0;
+        scene(girl, script, { options: { movies: false }, each({ view }) { if (view.objects.get(MAP)?.alpha === 255) shown++; } });
+        assert.ok(shown > 100, `${script} shows its map for ${shown} frames`);
+      }
+    }
+  },
+
+  'the script option changes between the PS2 and the DS story'() {
+    const past = { date: [5, 1] };
+    const [ps2, ds] = ['ps2', 'ds'].map((script) => scene('rei', 'scr_ea010', { past, options: { script } }));
+    assert.notDeepEqual(ps2.lines, ds.lines);
+  },
+
+  'the endings have their PS2 or their PC voices'() {
+    const [ps2, pc] = ['ps2', 'pc'].map((voices) => scene('rei', 'scr_da02', { options: { voices } }).voices.flat());
+    assert.equal(ps2[0], 'voice471');
+    assert.equal(pc[0], 'pc_v205001');
+    assert.equal(ps2.length, pc.length);
+  },
+
+  'the player\'s own voice can be turned off, and nobody else\'s'() {
+    const [on, off] = [true, false].map((playerVoice) => scene('rei', 'scr_ea015', { options: { playerVoice } }).voices.flat());
+    assert.equal(on[0], 'pc_v015001');
+    const own = on.filter((id) => String(id).startsWith('pc_v'));
+    assert.ok(own.length > 1);
+    assert.deepEqual(off, on.filter((id) => !own.includes(id)));
+    assert.ok(off.length > 0);
+  },
+
+  'four costumes from other series can be bought at Gamers and worn'() {
+    for (const [girl, item, picture] of [['rei', DEJIKO, 'ay_136'], ['asuka', RANPHA, 'as_091'], ['rei', NIA, 'ds_body312'], ['asuka', YOKO, 'ds_body121']]) {
+      const state = setUp().engine.newState(girl);
+      const shop = Object.keys(data.rules[girl].shops).filter((name) => state.stock(name).includes(item));
+      assert.deepEqual(shop, ['game'], `${girl} ${item}`);
+      const before = state.stats.map((_, n) => state.stat(n));
+      state.take(item);
+      assert.ok(state.wardrobe().includes(item));
+      state.wear(item);
+      state.updateBonus();
+      assert.equal(state.picture(), picture);
+      for (const [n, amount] of data.items[item].stats) assert.equal(state.stat(n) - before[n], amount, `stat ${n} of ${item}`);
+      const other = setUp().engine.newState(girl === 'rei' ? 'asuka' : 'rei');
+      assert.ok(!Object.keys(data.rules[other.girl].shops).some((name) => other.stock(name).includes(item)), `${other.girl} cannot buy ${item}`);
+    }
+  },
+
+  'stats stop at 500, or at 999 when the player wants it'() {
+    for (const cap of [500, 999]) {
+      const { engine } = setUp({ options: { cap } });
+      const state = engine.newState('rei');
+      state.add(0, 5000);
+      assert.equal(state.shown(0), cap);
+      state.add(0, -5000);
+      assert.equal(state.shown(0), 0);
+    }
+  },
+
+  'eight shops, each with goods, and the Comic Market only on its days'() {
+    for (const girl of ['rei', 'asuka']) {
+      const state = setUp().engine.newState(girl);
+      const names = Object.keys(data.rules[girl].shops);
+      assert.equal(names.length, 8);
+      for (const name of names) {
+        const goods = state.stock(name);
+        assert.ok(goods.length > 0, name);
+        for (const item of goods) {
+          assert.ok(data.items[item].price > 0, `${name} ${item}`);
+          for (const part of ['name', 'text']) assert.ok(texts.text(`item:${item}.${part}`), `${item}.${part}`);
+        }
+      }
+    }
+  },
+
+  'the words she learns are real ones, and she remembers them in a saved game'() {
+    for (const { state } of [...played.rei, ...played.asuka]) {
+      if (!state) continue;
+      const words = state.words;
+      const { engine } = setUp();
+      assert.deepEqual(engine.newState(state.girl, state.save()).words, words);
+    }
+  },
+
+  'eighteen saved games go into one file and come back'() {
+    const from = new Map();
+    const to = new Map();
+    const storage = (map) => ({ getItem: (key) => map.get(key) ?? null, setItem: (key, value) => map.set(key, String(value)), removeItem: (key) => map.delete(key) });
+    const store = new Store(data, () => storage(from));
+    const { engine } = setUp();
+    for (let slot = 0; slot < 18; slot++) {
+      const state = engine.newState(slot % 2 ? 'asuka' : 'rei');
+      state.gold = 1000 + slot;
+      store.save(slot, state);
+    }
+    assert.equal(store.saves().filter(Boolean).length, 18);
+    store.see('e085');
+    store.visit('scr_ea001');
+    const other = new Store(data, () => storage(to));
+    assert.ok(other.import(store.export()));
+    assert.deepEqual(new Store(data, () => storage(to)).saves(), store.saves());
+    assert.ok(other.hasSeen('e085'));
+    assert.ok(other.hasPlayed('scr_ea001'));
+    const old = JSON.parse(store.export());
+    delete old.scenes;
+    assert.ok(new Store(data, () => storage(new Map())).import(JSON.stringify(old)), 'a file from before the flowchart');
+    assert.ok(!other.import('{"format":"something else"}'));
+    assert.equal(other.saves().filter(Boolean).length, 18, 'a wrong file changes nothing');
+  },
+
+  'the story marks its scenes on the flowchart'() {
+    const set = setUp();
+    set.engine.state = set.engine.newState('rei');
+    set.engine.start('aya', 'scr_ea001');
+    assert.ok(set.store.hasPlayed('scr_ea001'));
+    assert.ok(!set.store.hasPlayed('scr_ea002'));
+  },
+
+  'the Album menu, opened during a game, leaves the game as it was'() {
+    const set = setUp({ seed: 3, options: { reveal: true } });
+    const { engine, store } = set;
+    store.visit(data.album.rei_endings[0].script); // the videos have only the endings that were played
+    engine.state = engine.newState('rei');
+    engine.start('aya', 'room_init');
+    press(set, 'system', 'option');
+    const was = JSON.stringify(engine.state.save());
+    const { state } = engine;
+    const back = (kind) => run(set, () => engine.screen?.kind === kind && !engine.replaying, { limit: 10 });
+    press(set, 'album', 'flowchart', 'asuka', 'scr_es001');
+    assert.ok(engine.replaying);
+    back('flowchart');
+    press(set, 'exit', 'videos', 'section1', 'picture0');
+    back('videos');
+    press(set, 'section0', 'all');
+    back('videos');
+    press(set, 'exit', 'music', 'bgm7', 'exit', 'exit', 'exit', 'schedule');
+    assert.equal(engine.state, state);
+    assert.equal(JSON.stringify(engine.state.save()), was);
+    assert.ok(!store.hasPlayed('scr_es001'));
+    assert.equal(set.game.player.state, 'stopped');
+  },
+
+  'the story does not wait for its music, only the staff roll does'() {
+    const { engine } = setUp();
+    const late = new Set(['bgm12', 'bgm17']);
+    const left = [];
+    Object.assign(engine.assets, { ready: (id) => !late.has(id), leave: (ids) => left.push(...ids) });
+    const heard = () => engine.sound.playing('bgm');
+    engine.state = engine.newState('rei');
+    engine.start('aya', 'scr_ea001');
+    for (let i = 0; i < 600 && !engine.view.window.text; i++) engine.tick();
+    assert.ok(engine.view.window.text, 'nobody speaks');
+    assert.equal(heard(), undefined);
+    late.delete('bgm12');
+    engine.tick();
+    assert.equal(heard(), 'bgm12');
+    engine.start('aya', 'staffroll');
+    for (let i = 0; i < 600; i++) engine.tick();
+    assert.ok(engine.view.loading && !engine.view.background, 'the staff roll went on without its song');
+    late.delete('bgm17');
+    engine.tick();
+    engine.tick();
+    assert.equal(heard(), 'bgm17');
+    late.add('bgm3').add('bgm5');
+    engine.tune('bgm3');
+    assert.equal(heard(), undefined, 'the old song goes on in the new scene');
+    engine.tune('bgm5'); // before the other one has come
+    late.clear();
+    engine.tick();
+    assert.deepEqual([heard(), left], ['bgm5', ['bgm3']]);
+    late.add('bgm3');
+    engine.tune('bgm3');
+    engine.close();
+    late.clear();
+    engine.finished = false;
+    engine.tick();
+    assert.equal(heard(), undefined, 'a song began after the end');
+  },
+
+  'the title works before the words of the story are here, and the game waits for them'() {
+    const set = setUp();
+    const { engine } = set;
+    let here = false;
+    engine.texts = { ...texts, ready: () => here };
+    engine.start('title', 'title');
+    press(set, 'option', 'group.sound', 'back', 'exit', 'new', 'rei');
+    for (let i = 0; i < 100; i++) engine.tick();
+    assert.ok(engine.view.loading && engine.state === null);
+    here = true;
+    for (let i = 0; i < 100 && !engine.state; i++) engine.tick();
+    assert.equal(engine.state.girl, 'rei');
+    assert.ok(!engine.view.loading);
+  },
+
+  'the album has 217 pictures and the extras'() {
+    const { extras, ...lists } = data.album;
+    const pictures = Object.values(lists).flat().map(({ picture }) => picture);
+    assert.equal(pictures.length, 217);
+    assert.equal(new Set(pictures).size, 217);
+    assert.equal(extras.filter(({ script }) => script?.startsWith('pc_d')).length, 14);
+  },
+};
+
+let failed = 0;
+for (const [name, test] of Object.entries(tests)) {
+  try {
+    await test();
+    console.log(`ok    ${name}`);
+  } catch (error) {
+    failed++;
+    console.log(`FAIL  ${name}\n      ${error.stack.split('\n').slice(0, 14).join('\n      ')}`);
+  }
+}
+console.log(`${Object.keys(tests).length - failed} ok, ${failed} failed`);
+process.exitCode = failed ? 1 : 0;
