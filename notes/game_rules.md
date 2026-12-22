@@ -1,4 +1,4 @@
-# Rules read from the programs, for the engine (Phase 4)
+# Rules read from the programs, for the engine
 
 The data these rules use is in `data/`. "Random n" means a whole number from 0 to n-1.
 

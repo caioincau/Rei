@@ -25,3 +25,9 @@ __pycache__/
 *.jks
 # the Android icon, drawn by desktop/scripts/make-icon.mjs
 /android/app/src/main/res/drawable-nodpi/ic_launcher_foreground.png
+
+# Reports the tools write about their work
+/notes/ds_passages.txt
+/notes/ds_text_report.txt
+/notes/pc_voice_report.txt
+/notes/unreached_text.json
