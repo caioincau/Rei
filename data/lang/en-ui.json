@@ -280,6 +280,7 @@
 "ui:front.built.match":"Then the three were compared. Where PC and PlayStation 2 have the same picture, you see the sharper one. The PC recordings were matched to their lines, and the DS version's new scenes and wording were put in their places.",
 "ui:front.built.engine":"The program that runs the game is new. It is written in JavaScript and plays the original scripts on an 800 × 600 screen in the browser, with nothing to install.",
 "ui:front.built.words":"For English, all of the text was translated, and the lettering in the pictures was redrawn.",
+"ui:front.built.source":"See the source code on GitHub",
 "ui:front.new":"New in this edition",
 "ui:front.new.album":"Videos, a flowchart and a music player beside the album",
 "ui:front.new.touch":"A pause menu and touch controls",

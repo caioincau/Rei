@@ -280,6 +280,7 @@
 "ui:front.built.match":["次に、三つの版を比べました。PC版とPS2版に同じ絵があるときは、鮮明なほうを使っています。PC版の音声は元のセリフに合わせ、DS版の新しい場面と文章も物語の中に入れました。","Then the three were compared. Where PC and PlayStation 2 have the same picture, you see the sharper one. The PC recordings were matched to their lines, and the DS version's new scenes and wording were put in their places."],
 "ui:front.built.engine":["ゲームを動かすプログラムは新しく書いたものです。JavaScriptで元のシナリオを読み、ブラウザの中の800×600の画面で再生します。インストールは要りません。","The program that runs the game is new. It is written in JavaScript and plays the original scripts on an 800 × 600 screen in the browser, with nothing to install."],
 "ui:front.built.words":["英語版では、すべての文章を訳し、絵の中の文字も描き直しました。","For English, all of the text was translated, and the lettering in the pictures was redrawn."],
+"ui:front.built.source":["GitHubでソースコードを見る","See the source code on GitHub"],
 "ui:front.new":["このエディションで加わったもの","New in this edition"],
 "ui:front.new.album":["アルバムのビデオ、フローチャート、音楽プレーヤー","Videos, a flowchart and a music player beside the album"],
 "ui:front.new.touch":["ポーズメニューとタッチ操作","A pause menu and touch controls"],

@@ -193,6 +193,7 @@ body:has(> #offline:not([hidden])) .play { display: none; }
 .total h4 { margin-bottom: 0.25rem; }
 .total p { font-size: 1.125rem; }
 .made { display: grid; gap: 2.5rem; margin-top: 3rem; }
+.made .plate { width: fit-content; margin-top: 1.25rem; }
 
 /* --- How to play --- */
 .sunday, .week, .facts, .controls { margin-top: 3rem; }
