@@ -238,11 +238,12 @@ OURS = {
     'page.back': '戻る',
     'page.skip': 'スキップ',
     'page.look': 'タップで説明を表示し、もう一度タップで決定します。',
-    # The front page: its title, what it is and who made what, how to play, and the apps.
+    # The front page: its title, what it is and who made what, how to play, the apps, and the other games.
     'front.play': '始める',
     'front.about': '概要',
     'front.how': '遊び方',
     'front.downloads': 'ダウンロード',
+    'front.games': '他のゲーム',
     'front.sections': 'ページの内容',
     'front.name': '綾波育成計画 with アスカ補完計画',
     'front.edition': 'Master Edition',
@@ -334,6 +335,13 @@ OURS = {
     'front.mac.about': 'Appleシリコン搭載のMac、macOS 13以降、約500MB。アプリを「アプリケーション」に入れて下さい。Appleの署名がないので、初回は一度開こうとして警告を閉じ、「システム設定」の「プライバシーとセキュリティ」で「このまま開く」を選んで下さい。',
     'front.android': 'Android',
     'front.android.about': 'Android 8以降、約400MB。ダウンロードしたファイルを開くとインストールできます。',
+    'front.games.text': 'ブラウザで遊べるエヴァンゲリオンのゲームは、あと三つあります。それぞれ別のサイトで、セーブデータも別です。どれにもWindows、Mac、Android用のアプリがあります。',
+    'front.steel': '鋼鉄のガールフレンド',
+    'front.steel.about': '1997年のアドベンチャーゲームを、2006年の「特別編」で。英語、ロシア語、スペイン語、ポルトガル語、日本語で遊べます。',
+    'front.steel2': '鋼鉄のガールフレンド2nd',
+    'front.steel2.about': 'その続編。GAINAXが2003年に発売したPCゲームです。英語、ロシア語、スペイン語、日本語で遊べます。',
+    'front.secret': 'シークレット・オブ・エヴァンゲリオン',
+    'front.secret.about': '2006年のPS2用アドベンチャーゲーム。英語、スペイン語、日本語で遊べます。',
     'front.unofficial': '非公式のファン制作です。「新世紀エヴァンゲリオン」と元のゲームの権利は、それぞれの権利者にあります。',
     'album.replay': 'この場面を見る',
     # The Album menu. Its names are in English like those of the title.

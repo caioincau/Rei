@@ -90,6 +90,12 @@ body:has(> #offline:not([hidden])) .play { display: none; }
 .lead:lang(ja) { word-break: keep-all; overflow-wrap: anywhere; } /* a new line only after a comma */
 .plates { display: grid; gap: 0.5rem; width: min(100%, 20rem); }
 .plates .play { min-height: 60px; font-size: 1.5rem; }
+@media (max-height: 760px) { /* the links in pairs, so that the whole menu, down to the language, is on the screen */
+  .title { --rest: 24.5rem; }
+  .plates { grid-template-columns: 1fr 1fr; }
+  .plates > :not(a) { grid-column: 1 / -1; }
+  .plates a { padding-inline: 0.5rem; }
+}
 .language select {
   appearance: none;
   width: 100%;
@@ -132,6 +138,7 @@ body:has(> #offline:not([hidden])) .play { display: none; }
   z-index: 2;
   top: 0;
   display: flex;
+  flex-wrap: wrap; /* only with very large letters */
   justify-content: center;
   align-items: stretch;
   gap: clamp(0rem, 2vw, 1.5rem);
@@ -140,7 +147,7 @@ body:has(> #offline:not([hidden])) .play { display: none; }
   background: #000814f2;
   scroll-target-group: auto; /* where it is known, :target-current is the link of the section on the screen */
 }
-.bar a { display: grid; place-items: center; min-width: 44px; min-height: 52px; padding: 0 0.625rem; color: var(--name); font-weight: 700; text-align: center; text-decoration: none; line-height: 1.2; }
+.bar a { display: grid; flex: none; place-items: center; min-width: 44px; min-height: 52px; padding: 0 0.625rem; color: var(--name); font-weight: 700; white-space: nowrap; text-decoration: none; line-height: 1.2; }
 .bar a:is(:hover, :focus-visible) { color: #fff; text-decoration: underline; text-underline-offset: 0.35em; text-decoration-thickness: 2px; }
 .bar a:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
 .bar a:target-current { color: #fff; }
@@ -212,8 +219,9 @@ body:has(> #offline:not([hidden])) .play { display: none; }
 .controls thead :is(th, td) { border: 0; padding-top: 0; color: var(--quiet); font-weight: 600; }
 .controls tbody th { width: 26%; color: #fff; font-weight: 700; }
 
-/* --- Downloads: the slots of the saved games --- */
-#downloads { max-width: 46rem; }
+/* --- Downloads and Play more: the slots of the saved games --- */
+:is(#downloads, #games) { max-width: 46rem; }
+#games .slots { margin-bottom: 0; }
 .slots { display: grid; gap: 0.5rem; margin: 1.5rem 0 2rem; }
 .slots li { display: grid; gap: 0.5rem 1.25rem; max-width: none; padding: 1rem; border: 2px solid #26344f; background: #040a1a; }
 .slots p { line-height: 1.5; }
@@ -227,7 +235,7 @@ body:has(> #offline:not([hidden])) .play { display: none; }
   .panel h3, .controls caption { font-size: 1.75rem; }
 
   /* As in the game: the picture on the left, logo and menu in a column on the right. */
-  .title { justify-content: end; justify-items: center; align-content: center; grid-template-columns: clamp(20rem, (100svh - 28rem) * 1.36, min(42vw, 34rem)); padding-inline-end: max(4vw, 2rem); }
+  .title { justify-content: end; justify-items: center; align-content: center; grid-template-columns: clamp(20rem, (100svh - var(--rest, 31.5rem)) * 1.36, min(42vw, 34rem)); padding-inline-end: max(4vw, 2rem); }
   .title h1 { width: 100%; }
   .lead { max-width: none; width: 100%; }
 
@@ -251,6 +259,7 @@ body:has(> #offline:not([hidden])) .play { display: none; }
   .commands dt img, .commands .well { left: calc(var(--x) * 1px); }
   .facts { grid-template-columns: 1fr 1fr; gap: 2rem 3rem; }
   .slots li { grid-template-columns: 9rem 1fr; align-items: center; }
+  #games .slots li { grid-template-columns: 16rem 1fr; }
   .controls :is(th, td) { padding-right: 1.5rem; }
 }
 
@@ -262,9 +271,11 @@ body:has(> #offline:not([hidden])) .play { display: none; }
   .plates { grid-area: 1 / 2 / span 2; align-self: center; gap: 0.375rem; }
 }
 
-@media (max-width: 420px) {
-  .bar a { padding-inline: 0.375rem; font-size: 0.9375rem; }
-  .bar .play { padding-inline: 0.875rem; font-size: 1rem; }
+@media (max-width: 560px) { /* four links and Play in one row, down to 320 px */
+  .bar { column-gap: 0; }
+  .bar a { padding-inline: 0.25rem; font-size: clamp(0.75rem, 3.6vw, 0.9375rem); }
+  .bar .play { padding-inline: clamp(0.5rem, 3vw, 0.875rem); font-size: clamp(0.8125rem, 4vw, 1rem); }
 }
+@media (max-width: 345px) { .bar a { padding-inline: 0.125rem; } }
 
 @media (forced-colors: active) { .plate, .year, .slots li { border-color: ButtonBorder; } }
