@@ -16,7 +16,7 @@ const OWN = 'input, select'; // these do something of their own with a finger
  * A phone plays in landscape. Android turns the screen for a page that fills it (main.js asks for that). An iPhone
  * offers a page neither, so style.css turns the game itself while the phone is upright.
  */
-export function landscape() { document.documentElement.classList.add('landscape'); }
+export function landscape(on) { document.documentElement.classList.toggle('landscape', on); }
 
 /** Is the game turned a quarter right now? style.css knows. */
 const turned = () => getComputedStyle(document.documentElement).getPropertyValue('--turned').trim() === '1';

@@ -96,6 +96,7 @@ async function helpers() {
         button.click();
         if (look && stage.game.over === id) button.click(); // the first tap of a finger only tells about it
         await rest(60);
+        for (let i = 0; i < 100 && engine.screen?.active && engine.screen.answer !== undefined; i++) await rest(30); // a busy computer may take longer to hear it
       }
       return check.kind();
     },
@@ -194,7 +195,7 @@ const CHECKS = {
     await shot('costume', 500);
   },
   async asuka({ run, shot }) {
-    await run(async (all) => { await check.on(); await check.game('asuka', { ...all, date: [7, 6] }); }, ALL);
+    await run(async (all) => { await check.on(); await check.game('asuka', { ...all, date: [7, 2] }); }, ALL);
     await shot('asuka_room', 600);
     await run(async () => { await check.push('schedule'); await check.on(); });
     await shot('asuka_schedule', 700);

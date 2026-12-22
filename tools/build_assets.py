@@ -15,7 +15,7 @@ from media import CACHE, SETS
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'dist/assets'
-BASE = ['ps2_images', 'ps2_sound', 'ps2_movies', 'pc_images', 'pc_sound', 'ds_images', 'ds_battle', 'ds_sound', 'ds_movie', 'clean_plates', 'english_art', 'film_stills']
+BASE = ['ps2_images', 'ps2_sound', 'ps2_movies', 'pc_images', 'pc_sound', 'ds_images', 'ds_battle', 'ds_sound', 'ds_movie', 'clean_plates', 'english_art', 'film_stills', 'front_pictures']
 REPLACE = ['pc_better', 'pc_icons']  # their ids already exist in BASE
 MOST_FILES, LARGEST = 18_000, 18 * 2 ** 20  # Cloudflare Pages stops at 20,000 files and 25 MiB
 

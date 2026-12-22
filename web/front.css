@@ -1,0 +1,240 @@
+/* The page in front of the game, made of the game's own parts:
+   the title screen fills the window and stays behind everything, as the menus of the game open over it;
+   each section is the steel window that the game opens for its options and saved games;
+   its heading is a title card of the series, the screens that announce an Angel: a bold serif, pressed tall, white on black;
+   plates, digits and the command bar are those of the title menu, the calendar and her room.
+   Yellow is what can be pressed or is the name of something, as in the game. Bronze is the plate that is chosen: here it is Play. */
+:root {
+  --plate: #000814d9;
+  --plate-edge: #5b6f93;
+  --name: #ffe600;
+  --bronze: linear-gradient(#80602d, #8f6d35 45%, #72541f); /* no lighter: white has to be readable on it */
+  --logo-blue: #5380ac;
+  --logo-navy: #000f73;
+  --quiet: #a9bad2;
+  --title-card: "Times New Roman", Tinos, "Liberation Serif", "Noto Serif", serif;
+}
+:lang(ja) { --title-card: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif; }
+
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+.sky { position: fixed; z-index: -1; inset: 0; width: 100%; height: 100lvh; object-fit: cover; object-position: 48% 0; }
+body:has(> #main:not([hidden])) > .sky { display: none; }
+
+.front { grid-area: 1 / 1; min-width: 0; }
+:where(.front) :where(h1, h2, h3, h4, p, ul, dl, dd) { margin: 0; }
+:where(.front) :where(ul, dl) { padding: 0; }
+:where(.front) :where(img) { display: block; max-width: 100%; height: auto; }
+:where(.front) :where(p) { text-wrap: pretty; }
+:where(.front):lang(ja) { word-break: auto-phrase; } /* where it is known, Japanese lines end between phrases */
+
+/* While the page has no words yet, and when the game does not come. */
+.offline, noscript { width: fit-content; margin: 1rem; background: #000d; }
+body:has(> #start:not([hidden])) > #offline { width: auto; margin: 0; padding-block: 0.75rem; place-self: stretch; background: #000; } /* above the page, which can still be read */
+#offline:not([hidden]) ~ #start { grid-row: 2; }
+body:has(> #offline:not([hidden])) .play { display: none; }
+
+/* --- Plates: the buttons of the title menu --- */
+.plate, .language select {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 0.25rem 1.25rem;
+  border: 2px solid var(--plate-edge);
+  border-radius: 0;
+  background: var(--plate);
+  color: var(--name);
+  font-weight: 700;
+  font-size: 1.125rem;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  text-shadow: 0 1px 2px #000;
+}
+.plate:is(:hover, :focus-visible) { border-color: #fff; background: var(--bronze); color: #fff; }
+.language select:is(:hover, :focus-visible) { border-color: #fff; background-color: #6b4f24; color: #fff; }
+.language option { background: #000814; color: #fff; }
+.plate:active { background: #1c4a86; }
+.play { border-color: #d9c08d; background: var(--bronze); color: #fff; font-size: 1.25rem; }
+.play:is(:hover, :focus-visible) { box-shadow: 0 0 0 2px #000, 0 0 0 4px #fff; }
+.play:disabled { border-color: var(--plate-edge); background: var(--plate); color: var(--quiet); box-shadow: none; cursor: progress; }
+:is(.plate, .language select):focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+/* --- The title screen --- */
+.title {
+  display: grid;
+  align-content: space-between;
+  justify-items: center;
+  gap: 1.5rem;
+  min-height: 100svh;
+  padding: calc(1.25rem + var(--in-top)) calc(1rem + var(--in-right)) calc(1.5rem + var(--in-bottom)) calc(1rem + var(--in-left));
+}
+.title h1 { container-type: inline-size; width: min(100%, 27rem); padding: 0 1.2% 1.2%; background: #000; line-height: 1; }
+.title h1 img { width: 100%; }
+.title h1 span { /* one more row of the logo */
+  display: grid;
+  place-items: center;
+  height: 14cqi;
+  border: max(3px, 1.6cqi) solid var(--logo-blue);
+  border-radius: 1.2cqi;
+  background: var(--logo-navy);
+  color: #fff;
+  font: 700 6cqi / 1 var(--title-card);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.lead { max-width: 27rem; padding: 0.625rem 1rem; background: var(--plate); text-align: center; text-wrap: balance; }
+.lead:lang(ja) { word-break: keep-all; overflow-wrap: anywhere; } /* a new line only after a comma */
+.plates { display: grid; gap: 0.5rem; width: min(100%, 20rem); }
+.plates .play { min-height: 60px; font-size: 1.5rem; }
+.language select {
+  appearance: none;
+  width: 100%;
+  min-height: 44px;
+  padding-inline: 2.5rem;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M0 0h12L6 8z' fill='%23ffe600'/%3E%3C/svg%3E") calc(100% - 1rem) 50% no-repeat var(--plate);
+  font-size: 1rem;
+  text-align-last: center;
+}
+
+/* --- The bar that stays when the title has gone --- */
+.bar {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  gap: clamp(0rem, 2vw, 1.5rem);
+  padding: var(--in-top) max(0.5rem + var(--in-right), (100% - 72rem) / 2) 0 max(0.5rem + var(--in-left), (100% - 72rem) / 2);
+  border-block: 2px solid var(--plate-edge);
+  background: #000814f2;
+  scroll-target-group: auto; /* where it is known, :target-current is the link of the section on the screen */
+}
+.bar a { display: grid; place-items: center; min-width: 44px; min-height: 52px; padding: 0 0.625rem; color: var(--name); font-weight: 700; text-align: center; text-decoration: none; line-height: 1.2; }
+.bar a:is(:hover, :focus-visible) { color: #fff; text-decoration: underline; text-underline-offset: 0.35em; text-decoration-thickness: 2px; }
+.bar a:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
+.bar a:target-current { color: #fff; }
+.bar .play { min-height: 44px; margin: 4px 0 4px auto; padding-inline: 1.5rem; font-size: 1.125rem; }
+
+/* --- The steel window --- */
+.front main { display: grid; gap: clamp(3rem, 10vh, 7rem); padding: clamp(2rem, 8vh, 5rem) calc(0.5rem + var(--in-right)) clamp(3rem, 10vh, 6rem) calc(0.5rem + var(--in-left)); }
+.panel {
+  --edge: 12px;
+  --pad: 1rem;
+  container-type: inline-size;
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding: 1.5rem var(--pad) 2rem;
+  border: var(--edge) solid #9aa7a9;
+  border-image: var(--frame) 40 / calc(var(--edge) * 2) stretch;
+  background: #000;
+  color: #dfe8f5;
+  scroll-margin-top: calc(4.5rem + var(--in-top));
+}
+.panel h2 {
+  margin-block: 0.4em 0.55em;
+  color: #fff;
+  font: 700 min(4.75rem, 9.2cqi) / 1 var(--title-card);
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  transform: scaleY(1.5);
+  transform-origin: 0 100%;
+}
+.panel h2:lang(ja), html:lang(ja) .panel h2 { font-size: min(4rem, 7.6cqi); transform: scaleY(1.15); }
+.panel h3 { margin-bottom: 0.75rem; color: var(--name); font-size: 1.5rem; line-height: 1.3; }
+.panel h4 { color: #fff; font-size: 1.25rem; line-height: 1.3; }
+.panel :is(p, dd, li) { max-width: 40rem; }
+.panel p + p { margin-top: 0.75rem; }
+.panel ul { list-style: none; }
+.opening { font-size: 1.125rem; }
+
+/* --- About --- */
+.versions { display: grid; gap: 2.5rem; }
+.opening + h3 { margin-top: 3rem; }
+.version { display: grid; grid-template-columns: auto 1fr; gap: 0.75rem 0.875rem; align-items: center; align-content: center; }
+.version :is(img, p, ul) { grid-column: 1 / -1; }
+.version img { width: 100%; }
+.version .year { grid-column: auto; }
+.year { display: flex; padding: 3px 8px 3px 6px; border: 2px solid var(--steel); border-radius: 6px; }
+.year i { width: 29px; height: 44px; background: var(--digits) calc(var(--n) * -29px) 0 no-repeat; }
+.panel li { position: relative; padding: 0.375rem 0; border-top: 1px solid #26344f; }
+.total { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 2px solid var(--steel); }
+.total h4 { margin-bottom: 0.25rem; }
+.total p { font-size: 1.125rem; }
+.made { display: grid; gap: 2.5rem; margin-top: 3rem; }
+
+/* --- How to play --- */
+.sunday, .week, .facts, .controls { margin-top: 3rem; }
+.commands { display: grid; gap: 1rem; margin-top: 1.25rem; }
+.commands > div { display: grid; grid-template-columns: 80px 1fr; column-gap: 0.75rem; align-content: center; min-height: 67px; position: relative; }
+.commands dt { grid-column: 2; }
+.commands dt img { position: absolute; top: 50%; left: 40px; max-width: none; translate: -50% -50%; }
+.commands dd { grid-column: 2; line-height: 1.4; }
+.commands .well { position: absolute; top: 50%; left: 40px; translate: -50% -50%; color: #c9b6ff; font-size: 0.8125rem; text-shadow: 0 0 2px #000; } /* the word in the button, as in the game */
+.front dt { color: var(--name); font-weight: 700; font-size: 1.125rem; line-height: 1.35; }
+.week img { width: 100%; margin-bottom: 1rem; }
+.facts { display: grid; gap: 1.5rem; }
+.controls table { width: 100%; border-collapse: collapse; }
+.controls caption { margin-bottom: 0.75rem; color: var(--name); font-weight: 700; font-size: 1.5rem; line-height: 1.3; text-align: start; }
+.controls :is(th, td) { padding: 0.625rem 0.5rem 0.625rem 0; border-top: 1px solid #26344f; text-align: start; vertical-align: top; line-height: 1.4; }
+.controls thead :is(th, td) { border: 0; padding-top: 0; color: var(--quiet); font-weight: 600; }
+.controls tbody th { width: 26%; color: #fff; font-weight: 700; }
+
+/* --- Downloads: the slots of the saved games, empty so far --- */
+#downloads { max-width: 46rem; }
+.slots { display: grid; gap: 0.5rem; margin: 1.5rem 0 2rem; }
+.slots li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 56px; max-width: none; padding: 0.375rem 1rem; border: 2px solid #26344f; background: #040a1a; }
+.slots b { color: #fff; font-size: 1.125rem; }
+.soon { color: var(--quiet); }
+#downloads .play { min-width: 14rem; min-height: 56px; }
+
+.front footer { padding: 1rem 1rem calc(1rem + var(--in-bottom)); background: #000814f2; text-align: center; font-size: 0.875rem; }
+
+/* --- Room for two columns --- */
+@media (min-width: 900px) {
+  .panel { --edge: 20px; --pad: 3rem; padding-block: 2rem 3rem; }
+  .panel h3, .controls caption { font-size: 1.75rem; }
+
+  /* As in the game: the picture on the left, logo and menu in a column on the right. */
+  .title { justify-content: end; justify-items: center; align-content: center; grid-template-columns: clamp(20rem, (100svh - 28rem) * 1.36, min(42vw, 34rem)); padding-inline-end: max(4vw, 2rem); }
+  .title h1 { width: 100%; }
+  .lead { max-width: none; width: 100%; }
+
+  .version { grid-template-columns: min(24rem, 40%) auto 1fr; column-gap: 1.25rem; }
+  .version img { grid-area: 1 / 1 / span 4; align-self: start; }
+  .version :is(p, ul) { grid-column: 2 / -1; }
+  .version .year { grid-column: 2; }
+  .ps2 { grid-template-columns: auto 1fr min(34rem, 50%); } /* the game this edition is built on */
+  .ps2 img { grid-area: 1 / 3 / span 4; }
+  .ps2 :is(p, ul) { grid-column: 1 / 3; }
+  .ps2 .year { grid-column: 1; }
+  .made { grid-template-columns: 3fr 2fr; gap: 4rem; }
+
+  #how { display: grid; grid-template-columns: 1.1fr 1fr; column-gap: 3rem; }
+  #how > :is(h2, .opening, .facts, .controls) { grid-column: 1 / -1; }
+  /* The command bar of her room, turned round so that it stands at the left edge of the window. */
+  .commands { display: block; position: relative; height: 600px; margin: 1.25rem 0 0 calc(var(--pad) * -1); }
+  .commands::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 181px; transform: scaleX(-1); }
+  main:not([data-wait]) .commands::before { background: var(--spine) 0 0 / 100% 100%; }
+  .commands > div { position: absolute; top: calc(var(--y) * 1px); left: 0; display: block; min-height: 0; padding-left: 206px; translate: 0 -50%; }
+  .commands dt img, .commands .well { left: calc(var(--x) * 1px); }
+  .facts { grid-template-columns: 1fr 1fr; gap: 2rem 3rem; }
+  .controls :is(th, td) { padding-right: 1.5rem; }
+}
+
+/* A phone on its side, or a low window: logo and menu next to each other. */
+@media (min-width: 600px) and (max-height: 640px) {
+  .title { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: center; gap: 0.5rem 1.5rem; padding-block: 0.75rem; padding-inline: calc(1rem + var(--in-left)) calc(1rem + var(--in-right)); }
+  .title h1 { width: min(100%, 24rem, (100svh - 7rem) * 1.36); }
+  .lead { grid-column: 1; padding-block: 0.375rem; font-size: 0.9375rem; line-height: 1.4; }
+  .plates { grid-area: 1 / 2 / span 2; align-self: center; gap: 0.375rem; }
+}
+
+@media (max-width: 420px) {
+  .bar a { padding-inline: 0.375rem; font-size: 0.9375rem; }
+  .bar .play { padding-inline: 0.875rem; font-size: 1rem; }
+}
+
+@media (forced-colors: active) { .plate, .year, .slots li { border-color: ButtonBorder; } }

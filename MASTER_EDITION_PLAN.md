@@ -28,7 +28,7 @@ flowchart LR
   end
 
   subgraph App["dist/ — Cloudflare Pages Static App (~13-15k files, all <25 MiB)"]
-    HTML["index.html + style.css + _headers"]
+    HTML["index.html + front.css + style.css + _headers"]
     Engine["js/engine.js (Unified VM + MentalCare + Quiz + Battle)"]
     UI["js/ui.js (800x600 28-Layer Canvas + <video> Overlay)"]
     Loader["js/assets.js (Manifest Loader + Preloader)"]
@@ -55,7 +55,7 @@ Cloudflare Pages allows **25 MiB per file** and **20,000 files per site** on the
 - **Movies:** fetch each MP4 whole and play it from a blob URL, because Safari needs Range support to stream. Show a loading state for the opening (~12 MiB) and preload battle clips when a battle starts. Store each movie as a **silent MP4 plus a separate MP3**, and play the sound through the same audio mixer as everything else, so browsers do not block it and the volume settings apply.
 - **DS battle frames** are encoded as short MP4s or sprite sheets, never as ~4,400 loose images.
 - **`dist/` layout**:
-  - `index.html`, `style.css`, `_headers` (long immutable caching for hashed `assets/*`, short caching for HTML and `manifest.json`; no `Accept-Ranges`)
+  - `index.html`, `front.css`, `style.css`, `_headers` (long immutable caching for hashed `assets/*`, short caching for HTML and `manifest.json`; no `Accept-Ranges`)
   - `js/{engine.js, ui.js, assets.js, quiz.js, mentalcare.js, i18n.js}`
   - `data/{scripts_rei.json, scripts_asuka.json, scripts_battle.json, scripts_extra.json, scripts_title.json, items.json, rules.json, endings.json, album.json, mentalcare.json, talk.json, quiz.json}` (lazy-loaded per route/mode)
   - `data/lang/index.json` + for each language `ja-ui.json` (menus and messages), `ja.json` (story and tables), `ja-ds.json` (DS wording, see section 3), `ja-quiz.json`
@@ -157,7 +157,7 @@ The page with the three scenes is gone; Phase 4 replaced it with the whole game.
 | `decode_scd.py` | Reads all PS2 and DS scripts |
 | `sdat.py`, `sseq.py` | Read the quiz's sound archive and play its tunes, which are stored as notes |
 
-To rebuild: run the three extractors, then `clean_plates.py`, `film_stills.py`, `english_art.py`, `build_assets.py`, `build_web.py` and `check_assets.py`.
+To rebuild: run the three extractors, then `clean_plates.py`, `film_stills.py`, `english_art.py`, `front_pictures.py`, `build_assets.py`, `build_web.py` and `check_assets.py`.
 
 **Asset names:** PS2 names are the base (`h002`, `fa001`, `as_001`, `voice2006`, `se5`, `bgm3`). A sharper PC picture replaces the PS2 one under the same name. Content that only one version has starts with `pc_` or `ds_`. `size` is in PS2 units (640×448); a picture without it fills the screen. In a strip, `scale` is the number of picture pixels per unit.
 
@@ -238,16 +238,18 @@ To check: `python3 tools/validate_i18n.py`, `node tools/check_i18n.mjs`, `node t
 | `canvas.js` | Paints a drawn frame only when it differs from the last one |
 | `albumscreens.js`, `chartscreen.js`, `musicscreen.js`, `player.js` | The Album menu, from the title or the options: the album, the videos, the flowchart and the music player |
 | `controls.js` | Real buttons and fields over the drawn ones, for mouse, touch, keyboard and screen readers |
+| `front.js`, `front.css` | The page in front of the game: title screen with Play, About, How to play and Downloads. `front.js` runs before the game's own code, so the page can be read while that still loads (`notes/front_page.md`) |
 | `touch.js` | Taps, holds and swipes of a finger, and whether this is a phone. The layout for phones and tablets is at the end of `style.css` |
 | `store.js` | 18 saves, album, scenes played, learned words, options and quiz records in the browser, and the export file |
 
 | Tool | What it does |
 |---|---|
-| `build_web.py` | Copies page, engine and data into `dist/`. Run it after every change in `web/` or `data/` |
+| `build_web.py` | Copies page, engine and data into `dist/`, and puts the file names of pictures into `index.html`, where they are written `picture:NAME`. Run it after every change in `web/` or `data/` |
 | `clean_plates.py` | Makes the button and title plates without painted words |
 | `english_art.py`, `lettering.py` | Paint the pictures and films that have Japanese words in them once more with English ones, as `<id>.en`. The game takes these when it is played in English. Finished pictures in `english_pictures/` are used first; its `README.md` lists what is left for an image generator |
 | `flowchart.py` | Has the scenes of both stories in their order with their days, branches and titles, and writes `data/flowchart.json`. Run `ui_text.py` after it when a title changes |
 | `film_stills.py` | One picture of each film for the videos page |
+| `front_pictures.py` | The four pictures of the running game on the front page, in both languages. It takes them from `work/screens/`, so run `check_page.mjs` in both languages at 800x600 with `room asuka quiz` first |
 | `album_scenes.mjs` | Works out what each album scene needs to be replayed (`data/replays.json`) |
 | `campaign.mjs` | Plays the game without a browser by pressing its buttons: whole campaigns, `endings`, `album`, `flowchart`, `scripts`, `quiz` |
 | `check_page.mjs` | Opens the built game in Chrome or WebKit, goes through every menu and saves a picture of each in `work/screens/`. Its walks `touch` and `upright` play on a phone with a finger, and the word `phone` puts all the others on a touch screen too |
@@ -260,7 +262,7 @@ To check: `python3 tools/validate_i18n.py`, `node tools/check_i18n.mjs`, `node t
 - **Our repair of the original:** in `scr_ea083` Rei asks one of five questions. Once all five were asked, the PS2 searched for a new one for ever and hung. `check_data.py` lists it with the other repairs.
 - **DS battle view:** `data/battle.json` says which cut-in and radar film belong to each step. Its pictures are the DS's own and look coarse at 800×600.
 - **Leaving a quiz round** counts as failed: the time saved from the level before is lost, as when time runs out.
-- **On phones** Start fills the screen and turns it to landscape. An iPhone offers a page neither, so while it is held upright the game itself is drawn turned. If an Android phone leaves full screen by itself, the next touch brings it back, unless the player turned it off in Options.
+- **On phones** Play fills the screen and turns it to landscape. An iPhone offers a page neither, so while it is held upright the game itself is drawn turned. If an Android phone leaves full screen by itself, the next touch brings it back, unless the player turned it off in Options.
   - **Finger:** a tap goes on, also in the black beside the picture. A hold skips text in the story and goes back in a menu, but not on a button, which it only presses slowly. A swipe down opens the pause menu or the System menu, and left or right turns pages.
   - **Beside the picture** are two buttons of the page, Menu or Back and Skip. A tablet makes the picture a little smaller for them, or shows them below it.
   - **Two taps:** what a mouse shows by pointing (scenes of the flowchart, members for the quiz) shows with the first tap, and the second one chooses.

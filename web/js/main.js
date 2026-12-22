@@ -1,8 +1,9 @@
-// The page around the game: loading, language, sound, input and the frame clock.
+// The game in its page: loading, sound, input and the frame clock. What is in front of it is front.js.
 
 import { Assets, json } from './assets.js';
 import { Controls } from './controls.js';
 import { Engine } from './engine.js';
+import { data, failed, notice, page, ready, setLanguage as setPageLanguage, showGame, store } from './front.js';
 import * as texts from './i18n.js';
 import { Mind } from './mentalcare.js';
 import { Movie } from './movie.js';
@@ -11,7 +12,6 @@ import { Player } from './player.js';
 import { quiz } from './quiz.js';
 import { pictures, SCREENS } from './screens.js';
 import { Sound } from './sound.js';
-import { Store } from './store.js';
 import { coarse, gestures, landscape, phone } from './touch.js';
 import { BASE, Stage } from './ui.js';
 
@@ -24,8 +24,6 @@ const TABLES = ['rules', 'items', 'endings', 'album', 'flowchart', 'mentalcare',
 const SCRIPTS = ['rei', 'asuka', 'battle', 'extra']; // of the story. They come behind the page: the title has its own
 const $ = (id) => document.getElementById(id);
 
-const data = { scripts: {} };
-let store;
 let assets;
 let sound;
 let engine;
@@ -42,14 +40,7 @@ let beside = ''; // what the buttons beside the picture show
 let line = null; // the last one on the stage, for screen readers
 let storyless = false; // the story did not come
 
-// --- Language -------------------------------------------------------------
-
-function showPage() {
-  texts.translate(document);
-  document.documentElement.lang = texts.language().id;
-  document.documentElement.style.setProperty('--font', texts.font());
-  document.title = texts.text('ui:page.title');
-}
+// --- The story and its language ---------------------------------------------
 
 const parts = ({ script }) => (script === 'ds' ? ['ui', 'ds', 'story', 'quiz'] : ['ui', 'story', 'quiz']);
 
@@ -70,21 +61,9 @@ async function fetchStory() {
   }
 }
 
-function notice(id) {
-  $('notice').textContent = id ? texts.text(id) : '';
-}
-
 async function setLanguage(id) {
-  try {
-    await texts.choose(id);
-    store.setOption('language', id);
-    assets.want(BASE); // some have words in them
-    showPage();
-    notice();
-  } catch (error) {
-    console.error(error);
-    notice('ui:page.failed');
-  }
+  await setPageLanguage(id);
+  assets.want(BASE); // some have words in them
 }
 
 // --- Options and the file of saved games --------------------------------------
@@ -151,9 +130,8 @@ const fullscreen = document.fullscreenEnabled ? {
 // --- Starting -------------------------------------------------------------------
 
 async function prepare() {
-  store = new Store(data, () => localStorage);
   const [languages, manifest, title, ...tables] = await Promise.all([
-    texts.start(store.options.language),
+    page,
     json('assets/manifest.json'),
     json('data/scripts_title.json'),
     ...TABLES.map((name) => json(`data/${name}.json`)),
@@ -201,8 +179,9 @@ async function prepare() {
 
 function begin() {
   sound.context.resume();
-  $('start').hidden = true;
+  showGame(true);
   $('beside').hidden = false;
+  assets.want(BASE); // the language may be another one since the page came
   notice();
   engine.start('title', 'main');
   running = true;
@@ -218,7 +197,11 @@ function stop(error) {
   engine.close();
   controls.sync(null);
   $('loading').hidden = $('next').hidden = $('beside').hidden = true;
-  $('start').hidden = false;
+  if (phone) {
+    landscape(false);
+    fullscreen?.set(false);
+  }
+  showGame(false);
   notice('ui:page.stopped');
   $('begin').focus();
 }
@@ -295,13 +278,13 @@ function press() {
 }
 
 $('next').addEventListener('click', press);
-$('begin').addEventListener('click', () => {
+function play() {
   if (phone) {
-    landscape();
+    landscape(true);
     fullscreen?.set(true);
   }
   begin();
-});
+}
 $('out').addEventListener('click', () => back());
 $('skip').addEventListener('click', () => skip(!engine.hurry, true));
 /** A tap that hit no button. */
@@ -426,15 +409,9 @@ addEventListener('beforeunload', (event) => {
   if (running && engine.unsaved) event.preventDefault();
 });
 
-prepare().then(() => {
-  showPage();
-  $('arriving').hidden = true;
-  $('main').hidden = false;
-  $('begin').focus({ focusVisible: false });
-}, (error) => {
+prepare().then(() => ready(play), (error) => {
   console.error(error);
-  $('arriving').hidden = true;
-  $('offline').hidden = false;
+  failed();
 });
 
 export { controls, engine, stage, store }; // for tools/check_page.mjs and the browser's console

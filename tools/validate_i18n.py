@@ -115,7 +115,7 @@ def check_code(interface):
             elif f'ui:{name}' not in interface:
                 problems.append(f'{file.name}: no text is called ui:{name}')
         if file.name == 'index.html':  # the notice for when the language files do not load, and the title before they do
-            code = re.sub(r'<div id="(?:arriving|offline)".*?</div>|<noscript>.*?</noscript>|<title>.*?</title>', '', code, flags=re.S)
+            code = re.sub(r'<div id="(?:arriving|offline)".*?</div>|<noscript>.*?</noscript>|<style>.*?</style>|<title>.*?</title>', '', code, flags=re.S)
             words = re.findall(r'>\s*([^<>\s][^<>]*)<', re.sub(r'<!DOCTYPE[^>]*>', '', code))
             problems += [f'{file.name}: words in the page: {word.strip()}' for word in words]
         elif file.name == '404.html':  # stands alone, so it speaks both languages itself

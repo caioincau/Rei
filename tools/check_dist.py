@@ -17,7 +17,7 @@ DIST = ROOT / 'dist'
 MOST_FILES, MANY_FILES = 20_000, 18_000
 MOST_BYTES, MANY_BYTES = 25 * 2**20, 18 * 2**20
 PRIVATE = [b'/Users/', b'/home/', b'\\Users\\', socket.gethostname().encode()]  # folders and the name of this computer
-PAGE = {'index.html', 'style.css', '_headers', '404.html'}  # without a 404.html every lost file is answered with the start page
+PAGE = {'index.html', '_headers', '404.html'}  # without a 404.html every lost file is answered with the start page
 
 problems, notes = [], []
 
@@ -48,10 +48,10 @@ def main():
     # The page and its modules: every address in them leads somewhere, and every file is reached.
     asked = set(PAGE)
     html = files['index.html'].read_text()
-    asked |= {address for address in re.findall(r'(?:src|href)="([^"#:]+)"', html)}
+    asked |= {address for pair in re.findall(r'(?:src|src-\w+|href)="([^"#:]+)"|url\(([^)]+)\)', html) for address in pair if address}
     for name in [name for name in files if name.startswith('js/')]:
         code = files[name].read_text()
-        asked |= {f'js/{address}' for address in re.findall(r"from '\./([^']+)'", code)}
+        asked |= {f'js/{address}' for address in re.findall(r"(?:from |import\()'\./([^']+)'", code)}
     languages = json.loads(files['data/lang/index.json'].read_text())['languages']
     parts = dict(re.findall(r"(\w+): '(-?\w*)'", re.search(r'const FILES = \{(.*?)\}', files['js/i18n.js'].read_text())[1]))
     asked |= {'data/lang/index.json', *(f'data/lang/{one["id"]}{parts[part]}.json' for one in languages for part in one['parts'])}
@@ -62,7 +62,7 @@ def main():
     asked |= first
 
     # The page names what it starts with, so that a browser asks for all of it at once.
-    first |= {name for name in files if name.startswith('js/')} - {'js/main.js'}
+    first |= {name for name in files if name.startswith('js/')} - {'js/front.js'}
     hints = [(kind, name) for kind, name in re.findall(r'<link rel="(modulepreload|preload)"[^>]* href="([^"]+)"', html)]
     hinted = {name for _, name in hints}
     problems.extend(f'index.html does not ask for {name} early' for name in sorted(first - hinted))

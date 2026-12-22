@@ -105,15 +105,21 @@ export const text = (id, values) => pages(id, values).join('\n');
 /** The language a text is really in: another one than the player's while a translation is not complete. */
 export const languageOf = (id, values = {}) => (find(id, layersFor(id, values))?.[0] ?? state.language).id;
 
-/** Fill in a page: data-text="id" is an element's text, data-label="id" its spoken name. */
+/** Fill in a page: data-text="id" is an element's text, data-label="id" its spoken name, data-alt="id" what a picture shows.
+    A picture with words in it has its files beside it, data-src and data-src-en: tools/build_web.py writes them. */
 export function translate(root) {
-  for (const element of root.querySelectorAll('[data-text], [data-label]')) {
-    const { text: id, label } = element.dataset;
+  for (const element of root.querySelectorAll('[data-text], [data-label], [data-alt]')) {
+    const { text: id, label, alt } = element.dataset;
     if (id) element.textContent = text(id);
     if (label) element.setAttribute('aria-label', text(label));
-    const from = languageOf(id ?? label);
+    if (alt) element.alt = text(alt);
+    const from = languageOf(id ?? label ?? alt);
     if (from === state.language.id) element.removeAttribute('lang');
     else element.lang = from;
+  }
+  for (const picture of root.querySelectorAll('[data-src]:not([data-wait] *)')) {
+    const file = picture.getAttribute(`data-src-${state.language.id}`) ?? picture.dataset.src;
+    if (picture.getAttribute('src') !== file) picture.src = file;
   }
 }
 

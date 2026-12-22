@@ -8,7 +8,10 @@
   <title>綾波育成計画 Master Edition</title>
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="stylesheet" href="style.css">
-  <script type="module" src="js/main.js" onerror="arriving.hidden = true; offline.hidden = false"></script>
+  <link rel="stylesheet" href="front.css">
+  <!-- picture:… is a picture of the game. tools/build_web.py puts its file there. -->
+  <style>:root { --frame: url(picture:ui_files); --digits: url(picture:pc_clnd1sj1); --spine: url(picture:pc_cmd01); }</style>
+  <script type="module" src="js/front.js" onerror="arriving.hidden = true; offline.hidden = false"></script>
   <!-- What the game starts with, asked for at once instead of one after another. tools/check_dist.py says when one is missing. -->
   <link rel="modulepreload" href="js/albumscreens.js">
   <link rel="modulepreload" href="js/assets.js">
@@ -17,6 +20,7 @@
   <link rel="modulepreload" href="js/controls.js">
   <link rel="modulepreload" href="js/engine.js">
   <link rel="modulepreload" href="js/i18n.js">
+  <link rel="modulepreload" href="js/main.js">
   <link rel="modulepreload" href="js/mentalcare.js">
   <link rel="modulepreload" href="js/movie.js">
   <link rel="modulepreload" href="js/musicscreen.js">
@@ -61,6 +65,229 @@
     <p lang="en">This game needs JavaScript.</p>
   </noscript>
 
+  <!-- In front of the game: its title screen, and below it what there is to know. -->
+  <img class="sky" src="picture:pc_tit01" alt="" width="800" height="600" fetchpriority="high">
+  <div id="start" class="front" hidden>
+    <header class="title">
+      <h1>
+        <img data-src="picture:ui_logo" data-alt="ui:front.name" width="572" height="336">
+        <span data-text="ui:front.edition"></span>
+      </h1>
+      <p class="lead" data-text="ui:front.lead"></p>
+      <nav class="plates" data-label="ui:page.menu">
+        <button type="button" id="begin" class="plate play" data-text="ui:page.loading" disabled></button>
+        <a class="plate" href="#about" data-text="ui:front.about"></a>
+        <a class="plate" href="#how" data-text="ui:front.how"></a>
+        <a class="plate" href="#downloads" data-text="ui:front.downloads"></a>
+        <label class="language"><span class="visually-hidden" data-text="ui:option.language"></span><select id="language"></select></label>
+      </nav>
+    </header>
+
+    <nav class="bar" data-label="ui:front.sections">
+      <a href="#about" data-text="ui:front.about"></a>
+      <a href="#how" data-text="ui:front.how"></a>
+      <a href="#downloads" data-text="ui:front.downloads"></a>
+      <button type="button" class="plate play" data-text="ui:page.loading" disabled></button>
+    </nav>
+
+    <main data-wait>
+      <section id="about" class="panel">
+        <h2 data-text="ui:front.about.heading"></h2>
+        <div class="opening">
+          <p data-text="ui:front.about.game"></p>
+          <p data-text="ui:front.about.why"></p>
+        </div>
+
+        <h3 data-text="ui:front.from"></h3>
+        <div class="versions">
+          <article class="version pc">
+            <img data-src="picture:front_room" data-alt="ui:front.pc.alt" width="800" height="600" loading="lazy">
+            <p class="year" role="img" data-label="ui:front.pc.year"><i style="--n: 2"></i><i style="--n: 0"></i><i style="--n: 0"></i><i style="--n: 1"></i></p>
+            <h4 data-text="ui:front.pc"></h4>
+            <p data-text="ui:front.pc.main"></p>
+            <ul>
+              <li data-text="ui:front.pc.voice"></li>
+              <li data-text="ui:front.pc.endings"></li>
+              <li data-text="ui:front.pc.scene"></li>
+              <li data-text="ui:front.pc.cap"></li>
+            </ul>
+          </article>
+          <article class="version ps2">
+            <img data-src="picture:front_asuka" data-alt="ui:front.ps2.alt" width="800" height="600" loading="lazy">
+            <p class="year" role="img" data-label="ui:front.ps2.year"><i style="--n: 2"></i><i style="--n: 0"></i><i style="--n: 0"></i><i style="--n: 3"></i></p>
+            <h4 data-text="ui:front.ps2"></h4>
+            <p data-text="ui:front.ps2.main"></p>
+            <ul>
+              <li data-text="ui:front.ps2.endings"></li>
+              <li data-text="ui:front.ps2.movies"></li>
+              <li data-text="ui:front.ps2.voices"></li>
+              <li data-text="ui:front.ps2.shops"></li>
+            </ul>
+          </article>
+          <article class="version ds">
+            <img data-src="picture:front_quiz" data-alt="ui:front.ds.alt" width="800" height="600" loading="lazy">
+            <p class="year" role="img" data-label="ui:front.ds.year"><i style="--n: 2"></i><i style="--n: 0"></i><i style="--n: 0"></i><i style="--n: 8"></i></p>
+            <h4 data-text="ui:front.ds"></h4>
+            <p data-text="ui:front.ds.main"></p>
+            <ul>
+              <li data-text="ui:front.ds.quiz"></li>
+              <li data-text="ui:front.ds.endings"></li>
+              <li data-text="ui:front.ds.costumes"></li>
+              <li data-text="ui:front.ds.options"></li>
+            </ul>
+          </article>
+        </div>
+        <div class="total">
+          <h4 data-text="ui:front.all"></h4>
+          <p data-text="ui:front.all.text"></p>
+        </div>
+
+        <div class="made">
+          <div>
+            <h3 data-text="ui:front.built"></h3>
+            <p data-text="ui:front.built.read"></p>
+            <p data-text="ui:front.built.match"></p>
+            <p data-text="ui:front.built.engine"></p>
+            <p data-text="ui:front.built.words"></p>
+          </div>
+          <div>
+            <h3 data-text="ui:front.new"></h3>
+            <ul>
+              <li data-text="ui:front.new.album"></li>
+              <li data-text="ui:front.new.touch"></li>
+              <li data-text="ui:front.new.saves"></li>
+              <li data-text="ui:front.new.fixes"></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="how" class="panel">
+        <h2 data-text="ui:front.how"></h2>
+        <p class="opening" data-text="ui:front.how.start"></p>
+
+        <div class="sunday">
+          <h3 data-text="ui:front.sunday"></h3>
+          <p data-text="ui:front.sunday.text"></p>
+          <!-- The command bar of her room. --x and --y are the middle of a button on it, as in js/screens.js but mirrored. -->
+          <dl class="commands">
+            <div style="--x: 114; --y: 76">
+              <dt><img src="picture:pc_cmd1st1" alt="" width="65" height="67" loading="lazy"><span data-text="ui:menu.status"></span></dt>
+              <dd data-text="ui:front.do.status"></dd>
+            </div>
+            <div style="--x: 49; --y: 141">
+              <dt><img src="picture:pc_cmd1ta1" alt="" width="65" height="67" loading="lazy"><span data-text="ui:menu.talk"></span></dt>
+              <dd data-text="ui:front.do.talk"></dd>
+            </div>
+            <div style="--x: 114; --y: 206">
+              <dt><img src="picture:pc_cmd1sy1" alt="" width="65" height="67" loading="lazy"><span data-text="ui:menu.system"></span></dt>
+              <dd data-text="ui:front.do.system"></dd>
+            </div>
+            <div style="--x: 49; --y: 285">
+              <dt><img src="picture:pc_cmd1to1" alt="" width="65" height="67" loading="lazy"><span data-text="ui:menu.town"></span></dt>
+              <dd data-text="ui:front.do.town"></dd>
+            </div>
+            <div style="--x: 114; --y: 350">
+              <dt><img src="picture:pc_cmd1go1" alt="" width="65" height="67" loading="lazy"><span data-text="ui:menu.goods"></span></dt>
+              <dd data-text="ui:front.do.goods"></dd>
+            </div>
+            <div style="--x: 49; --y: 429">
+              <dt><img src="picture:pc_cmd1dr1" alt="" width="65" height="67" loading="lazy"><span data-text="ui:menu.costume"></span></dt>
+              <dd data-text="ui:front.do.costume"></dd>
+            </div>
+            <div style="--x: 121; --y: 512">
+              <dt><img src="picture:ui_schedule_button" alt="" width="79" height="80" loading="lazy"><span class="well" data-text="ui:menu.schedule" aria-hidden="true"></span><span data-text="ui:menu.schedule"></span></dt>
+              <dd data-text="ui:front.do.schedule"></dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="week">
+          <h3 data-text="ui:front.week"></h3>
+          <img data-src="picture:front_schedule" data-alt="ui:front.week.alt" width="800" height="600" loading="lazy">
+          <p data-text="ui:front.week.text"></p>
+          <p data-text="ui:front.week.fixed"></p>
+        </div>
+
+        <dl class="facts">
+            <div>
+              <dt data-text="ui:front.angels"></dt>
+              <dd data-text="ui:front.angels.text"></dd>
+            </div>
+            <div>
+              <dt data-text="ui:front.ending"></dt>
+              <dd data-text="ui:front.ending.text"></dd>
+            </div>
+            <div>
+              <dt data-text="ui:front.money"></dt>
+              <dd data-text="ui:front.money.text"></dd>
+            </div>
+            <div>
+              <dt data-text="ui:front.saving"></dt>
+              <dd data-text="ui:front.saving.text"></dd>
+            </div>
+        </dl>
+
+        <div class="controls">
+          <table>
+            <caption data-text="ui:front.controls"></caption>
+            <thead>
+              <tr>
+                <td></td>
+                <th scope="col" data-text="ui:front.controls.keys"></th>
+                <th scope="col" data-text="ui:front.controls.touch"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row" data-text="ui:front.go"></th>
+                <td data-text="ui:front.go.keys"></td>
+                <td data-text="ui:front.go.touch"></td>
+              </tr>
+              <tr>
+                <th scope="row" data-text="ui:front.choose"></th>
+                <td data-text="ui:front.choose.keys"></td>
+                <td data-text="ui:front.go.touch"></td>
+              </tr>
+              <tr>
+                <th scope="row" data-text="ui:front.skip"></th>
+                <td data-text="ui:front.skip.keys"></td>
+                <td data-text="ui:front.skip.touch"></td>
+              </tr>
+              <tr>
+                <th scope="row" data-text="ui:front.back"></th>
+                <td data-text="ui:front.back.keys"></td>
+                <td data-text="ui:front.back.touch"></td>
+              </tr>
+              <tr>
+                <th scope="row" data-text="ui:front.turn"></th>
+                <td data-text="ui:front.turn.keys"></td>
+                <td data-text="ui:front.turn.touch"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="downloads" class="panel">
+        <h2 data-text="ui:front.downloads"></h2>
+        <p data-text="ui:front.downloads.text"></p>
+        <!-- TODO: put the apps here. When one is ready, its line becomes a link to its file with class="plate", and ui:front.downloads.text changes with it. -->
+        <ul class="slots">
+          <li><b data-text="ui:front.windows"></b><span class="soon" data-text="ui:front.soon"></span></li>
+          <li><b data-text="ui:front.mac"></b><span class="soon" data-text="ui:front.soon"></span></li>
+          <li><b data-text="ui:front.android"></b><span class="soon" data-text="ui:front.soon"></span></li>
+        </ul>
+        <button type="button" class="plate play" data-text="ui:page.loading" disabled></button>
+      </section>
+    </main>
+
+    <footer>
+      <p data-text="ui:front.unofficial"></p>
+    </footer>
+  </div>
+
+  <!-- The game. -->
   <main id="main" hidden>
     <div id="screen" class="screen">
       <canvas id="canvas" width="800" height="600" aria-hidden="true"></canvas>
@@ -70,12 +297,6 @@
       <div id="problem" class="problem" role="alert" hidden>
         <p data-text="ui:page.failed"></p>
         <button type="button" id="retry" data-text="ui:page.retry"></button>
-      </div>
-      <div id="start" class="start">
-        <h1 data-text="ui:page.title"></h1>
-        <button type="button" id="begin" data-text="ui:page.start"></button>
-        <p class="keys" data-text="ui:page.keys"></p>
-        <p class="touch" data-text="ui:page.touch"></p>
       </div>
     </div>
     <div id="beside" class="beside" hidden>
