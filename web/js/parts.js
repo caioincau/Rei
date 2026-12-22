@@ -1,6 +1,7 @@
 // What the menus share: buttons and sliders as they are drawn, questions over a menu, dates and money.
 
 import { STAGE } from './pen.js';
+import { coarse } from './touch.js';
 
 export const YELLOW = '#ffe600';
 export const GREEN = '#3cff5a';
@@ -28,7 +29,7 @@ export function plate(pen, game, button, { size = 20, on = false } = {}) {
   pen.text(label, x + 6, y, w - 12, h, { size, colour: disabled ? DIM : lit || on ? '#fff' : YELLOW, edge: '#000' });
 }
 
-const HANDLE = 24; // of a slider: as wide as in style.css
+export const HANDLE = 24; // of a slider: as wide as in style.css
 export const PERCENT = 74; // the place of the number beside it
 
 /** A slider: a plate that is filled up to its handle, and its value beside it. */
@@ -58,17 +59,17 @@ export function cover(pen, name, x, y, w, h, alpha = 1) {
 /** A question or a message over any menu. While it is open, only its own buttons work. */
 export function ask(screen, text, ...answers) { screen.dialog = { text, answers }; }
 
-const DIALOG = { w: 460, h: 190 };
+const DIALOG = coarse.matches ? { w: 520, h: 230, button: [190, 68] } : { w: 460, h: 190, button: [150, 44] };
 export function dialogLayout(screen, { texts }) {
   const { answers } = screen.dialog;
   const [x, y] = [(STAGE.width - DIALOG.w) / 2, (STAGE.height - DIALOG.h) / 2];
-  const w = 150;
+  const [w, h] = DIALOG.button;
   const gap = 24;
   const left = x + (DIALOG.w - answers.length * w - (answers.length - 1) * gap) / 2;
   return {
     name: screen.dialog.text,
     buttons: answers.map(({ label, act, cancel, start }, i) => ({
-      id: `dialog${i}`, label: texts.text(label), x: left + i * (w + gap), y: y + DIALOG.h - 62, w, h: 44, cancel, start,
+      id: `dialog${i}`, label: texts.text(label), x: left + i * (w + gap), y: y + DIALOG.h - 18 - h, w, h, cancel, start,
       act: () => { screen.dialog = null; act?.(); },
     })),
   };

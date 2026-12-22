@@ -1,8 +1,9 @@
 // Real buttons and fields over the drawn ones, so mouse, touch, keyboard and screen readers work as on any page.
 
-import { EFFECT } from './parts.js';
+import { EFFECT, HANDLE } from './parts.js';
 import { STAGE } from './pen.js';
 import { layout } from './screens.js';
+import { across } from './touch.js';
 
 const REACH = 22; // how far beside a small button a finger may land, in CSS pixels
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -36,6 +37,9 @@ export class Controls {
   #keyboard = false; // the player moves with the arrows or Tab, and has not touched the mouse since
   #mouse = ''; // where it was last
   #finger = false; // the last press came from a finger
+  #wrote = false; // a text field was in use when it began
+  #touched = null; // the button under a finger
+  #looked = null; // what a finger has chosen to read about. The next tap on it presses it
 
   /** `play(effect)` plays the sound of a menu. */
   constructor(root, game, play) {
@@ -43,8 +47,14 @@ export class Controls {
     this.#game = game;
     this.#play = play;
     root.addEventListener('focusin', () => this.#mark());
-    addEventListener('pointerdown', ({ pointerType }) => { this.#keyboard = false; this.#finger = pointerType === 'touch'; }, true);
-    root.addEventListener('click', (event) => { if (event.target === root && this.#finger) this.#nearest(event); });
+    addEventListener('pointerdown', ({ pointerType }) => {
+      this.#keyboard = false;
+      this.#finger = pointerType === 'touch';
+      this.#wrote = this.#typing;
+    }, true);
+    root.addEventListener('click', (event) => { if (event.target === root && this.#finger) this.beside(event); });
+    // The keyboard of a phone stays until a button has done its work: when it goes, the picture moves.
+    root.addEventListener('mousedown', (event) => { if (this.#finger && this.#typing && event.target !== document.activeElement) event.preventDefault(); });
     addEventListener('pointermove', (event) => this.#moved(event), { capture: true, passive: true });
     // Other keys light nothing up: they are pressed in the story and in shortcuts too. The arrows are in `key`.
     addEventListener('keydown', ({ key, ctrlKey, metaKey }) => { if (key === 'Tab' && !ctrlKey && !metaKey) this.#keyboard = true; }, true);
@@ -64,6 +74,7 @@ export class Controls {
     this.#dialog = screen?.dialog;
     this.#build(name);
     if (!this.#current.has(this.#hover)) this.#hover = null;
+    if (changed || !this.#current.has(this.#looked)) this.#looked = null;
     if (screen && (changed || !this.#root.contains(document.activeElement))) this.#begin();
     this.#mark();
   }
@@ -116,11 +127,12 @@ export class Controls {
       element.addEventListener('click', () => this.#press(id));
     } else {
       if (control.type === 'text') {
-        Object.assign(element, { type: 'text', value: control.value, maxLength: control.most, autocomplete: 'off', spellcheck: false });
+        Object.assign(element, { type: 'text', value: control.value, maxLength: control.most, autocomplete: 'off', spellcheck: false, enterKeyHint: 'done' });
         element.classList.toggle('light', Boolean(control.light));
       } else if (control.type === 'range') {
         Object.assign(element, { type: 'range', min: 0, max: 1, step: control.step });
         element.addEventListener('change', () => this.#play(EFFECT.move)); // to hear how loud it is now
+        this.#follow(element, id);
       }
       element.addEventListener(control.type === 'select' ? 'change' : 'input', () => this.#current.get(id)?.change(element.value));
     }
@@ -134,8 +146,24 @@ export class Controls {
     return element;
   }
 
+  /** On an iPhone only the handle of a slider can be dragged, and it is small. Here the whole slider follows a finger. */
+  #follow(element, id) {
+    element.addEventListener('touchstart', (event) => event.preventDefault(), { passive: false });
+    const slide = (event) => {
+      if (event.pointerType !== 'touch') return;
+      const { w } = this.#current.get(id);
+      const before = element.value;
+      element.value = (across(element, event) * w - HANDLE / 2) / (w - HANDLE);
+      if (element.value !== before) element.dispatchEvent(new Event('input'));
+    };
+    element.addEventListener('pointerdown', slide);
+    element.addEventListener('pointermove', slide);
+    element.addEventListener('pointerup', ({ pointerType }) => { if (pointerType === 'touch') element.dispatchEvent(new Event('change')); });
+  }
+
   #over(id) {
     this.#hover = id;
+    this.#looked = null;
     if (id !== null && !this.#current.get(id)?.disabled) this.#play(EFFECT.move);
     this.#mark();
   }
@@ -152,15 +180,22 @@ export class Controls {
     this.#mark();
   }
 
-  /** What the drawing lights up: what the mouse is on, else what the keyboard is on. */
+  /** What the drawing lights up: what a finger or the mouse is on, else what the keyboard is on. */
   #mark() {
     const focused = [...this.#elements].find(([, element]) => element === document.activeElement)?.[0];
-    this.#game.over = this.#hover ?? (this.#keyboard ? focused ?? null : null);
+    this.#game.over = this.#touched ?? this.#looked ?? this.#hover ?? (this.#keyboard ? focused ?? null : null);
   }
 
   #press(id) {
     const control = this.#current.get(id);
     if (!control) return;
+    const read = !control.look || !this.#finger || this.#keyboard || this.#looked === id;
+    this.#looked = read ? null : id;
+    this.#mark();
+    if (!read) {
+      this.#play(EFFECT.move);
+      return;
+    }
     if (control.disabled) {
       this.#play(EFFECT.refuse);
       return;
@@ -173,27 +208,72 @@ export class Controls {
   #nearest({ clientX: x, clientY: y }) {
     let best = null;
     let least = REACH;
-    for (const element of this.#elements.values()) {
+    for (const [id, element] of this.#elements) {
       const { left, right, top, bottom } = element.getBoundingClientRect();
       const away = Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom));
-      if (away < least) [best, least] = [element, away];
+      if (away < least) [best, least] = [id, away];
     }
-    if (best?.dataset.kind === 'button') best.click();
-    else best?.focus();
+    return best;
+  }
+
+  get #typing() { return this.#root.contains(document.activeElement) && document.activeElement.type === 'text'; }
+
+  /** A tap that hit no button. */
+  beside(event) {
+    if (this.#typing) {
+      // The tap that chose the field ends up beside it too, because the picture moves then.
+      if (this.#wrote) document.activeElement.blur(); // away with the phone's keyboard
+      return;
+    }
+    const element = this.#elements.get(this.#nearest(event));
+    if (element?.dataset.kind === 'button') element.click();
+    else element?.focus();
+  }
+
+  /** Is a finger on a button? */
+  get touched() { return this.#touched !== null; }
+
+  /** A finger came down, or with null, it is gone or not tapping: the button it is on lights up. */
+  touch(event) {
+    this.#touched = event && this.#nearest(event);
+    if (event && this.#touched !== this.#looked) this.#looked = null;
+    this.#mark();
   }
 
   #begin() {
     const controls = [...this.#current.values()].filter(({ disabled }) => !disabled);
-    const first = controls.find(({ type }) => type === 'text') ?? controls.find(({ start }) => start) ?? controls[0];
+    const text = controls.find(({ type }) => type === 'text');
+    const others = controls.filter((control) => control !== text);
+    const start = others.find((control) => control.start) ?? others[0];
+    const first = this.#finger ? start ?? text : text ?? start; // a phone's keyboard covers half the picture, so it waits for a tap on the field
     this.#elements.get(first?.id)?.focus({ preventScroll: true, focusVisible: this.#keyboard });
   }
 
-  /** What Escape and a right click do. False when the menu has no button for it. */
-  cancel() {
-    const control = [...this.#current.values()].find(({ cancel, escape }) => cancel || escape);
-    if (control) this.#press(control.id);
+  #first(wanted) { return [...this.#current.values()].find(wanted); }
+
+  #pressFirst(wanted) {
+    const control = this.#first(wanted);
+    if (control) {
+      this.#looked = control.id; // no need to read about it first
+      this.#press(control.id);
+    }
     return Boolean(control);
   }
+
+  /** Where Escape leads from this menu: 'back', 'on' to another menu, or null when it has no button for it. */
+  get way() {
+    const control = this.#first(({ cancel, escape }) => cancel || escape);
+    return control ? (control.cancel ? 'back' : 'on') : null;
+  }
+
+  /** What Escape and a right click do. False when the menu has no button for it. */
+  cancel() { return this.#pressFirst(({ cancel, escape }) => cancel || escape); }
+
+  /** Open the menu that Escape opens from this one, such as the System menu of her room. False when there is none. */
+  menu() { return this.#pressFirst(({ escape }) => escape); }
+
+  /** Turn to the next page (1) or the one before (-1). False when there is none. */
+  turn(by) { return this.#pressFirst(({ turn, disabled }) => turn === by && !disabled); }
 
   /** Handle a key while a menu is open. */
   key(event) {

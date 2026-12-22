@@ -85,7 +85,8 @@ export class Engine {
   #savedOn = null; // the day of the last save
 
   /**
-   * `data`: { scripts: { rei, asuka, title, battle }, rules, items, endings, album, flowchart, mentalcare, talk, battle }
+   * `data`: { scripts: { rei, asuka, title, battle }, rules, items, endings, album, flowchart, mentalcare, talk, battle }.
+   *   Of the scripts only the title's have to be here at the start.
    * `parts`, all of them replaceable in tests:
    *   sound, assets, texts (i18n.js), options, mind (mentalcare.js);
    *   album, which keeps what was seen: see(picture, again), visit(script);
@@ -220,9 +221,12 @@ export class Engine {
   /** The films that are on. */
   get films() { return [this.view.movie, this.view.map?.film].filter(Boolean); }
 
-  /** Hold the story where it is, with the pause menu over it. False when there is none, or it is held already. */
+  /** Is there a story to hold, and is it not held already? */
+  get pausable() { return this.#story && !this.paused; }
+
+  /** Hold the story where it is, with the pause menu over it. False when that is not possible now. */
   pause() {
-    if (!this.#story || this.paused) return false;
+    if (!this.pausable) return false;
     this.#pause = this.#hold();
     return true;
   }
@@ -318,9 +322,10 @@ export class Engine {
     return !left;
   }
 
-  /** The page starts before the words of the story are here, because the title does not need them. */
-  *#untilTexts() {
-    while (!this.texts.ready()) {
+  /** The page starts before the story is here, its scripts and its words, because the title does not need them. */
+  get #storyHere() { return Boolean(this.data.scripts.rei) && this.texts.ready(); }
+  *#untilStory() {
+    while (!this.#storyHere) {
       this.view.loading = true;
       yield;
     }
@@ -341,12 +346,22 @@ export class Engine {
     this.assets.want([...files], { soon: true });
   }
 
+  /** The files a new game begins with, for each girl: her `main` first calls her first scene. */
+  #firstFiles() {
+    return GIRLS.flatMap((girl) => {
+      const scripts = this.data.scripts[girl];
+      const [, target] = scripts.main.find(([opcode]) => opcode === 0x05);
+      const [name, line] = target.split(':');
+      return this.#files(scripts[name], Number(line), LOOK_AHEAD.script, { scripts });
+    });
+  }
+
   /** What the next instructions show and play, as far as it is known now. */
-  #files(code, line, count, nested = false) {
+  #files(code, line, count, { nested = false, scripts = this.scripts } = {}) {
     const files = [];
     const follow = (target, steps) => {
       const [name, at] = typeof target === 'number' ? [null, target] : target.split(':');
-      files.push(...this.#files(name ? this.scripts[name] : code, Number(at), steps, true));
+      files.push(...this.#files(name ? scripts[name] : code, Number(at), steps, { nested: true, scripts }));
     };
     const choices = [];
     for (let i = 0; i < count && line < code.length; i++) {
@@ -357,7 +372,7 @@ export class Engine {
         case 0x05: if (!nested) follow(args[0], LOOK_AHEAD.called); break;
         case 0x0d: case 0x0e: files.push(args[0]); break;
         case 0x13: files.push(args[2]); break;
-        case 0x14: files.push(args[2][this.state.mood() - 1] ?? args[2][0]); break;
+        case 0x14: files.push(args[2][(this.state?.mood() ?? 1) - 1] ?? args[2][0]); break;
         case 0x19: files.push(this.#song(args[0])); break;
         case 0x1b: if (!this.hurrying) files.push(`se${args[0]}`); break;
         case 0x1c: if (!this.hurrying) files.push(...[this.#voice(...args)].flat()); break;
@@ -407,9 +422,13 @@ export class Engine {
     return screen;
   }
 
-  *#ask(screen) {
+  /** `meanwhile()` runs with every frame until the player answers. */
+  *#ask(screen, meanwhile = () => {}) {
     Object.assign(screen, { answer: undefined, active: true, asked: this.frame });
-    while (screen.answer === undefined) yield;
+    while (screen.answer === undefined) {
+      meanwhile();
+      yield;
+    }
     screen.active = false;
     this.#pressed = false;
     return screen.answer;
@@ -1079,9 +1098,15 @@ export class Engine {
     }
     const screen = yield* this.#open('title', { seconds });
     this.view.tone.alpha = 0;
+    let ahead = false;
+    const lookAhead = () => { // so that a new game begins at once
+      if (ahead || !this.#storyHere) return;
+      ahead = true;
+      this.assets.want(this.#firstFiles(), { soon: true });
+    };
     while (true) {
-      const answer = yield* this.#ask(screen);
-      if (answer !== 'options') yield* this.#untilTexts();
+      const answer = yield* this.#ask(screen, lookAhead);
+      if (answer !== 'options') yield* this.#untilStory();
       if (typeof answer === 'number') {
         this.#registers[R.title] = answer;
         this.state = null;
@@ -1183,7 +1208,7 @@ export class Engine {
   *#options() {
     const screen = yield* this.#open('options');
     while ((yield* this.#ask(screen)) === 'album') {
-      yield* this.#untilTexts();
+      yield* this.#untilStory();
       yield* this.#gallery();
     }
     this.#shut(screen);

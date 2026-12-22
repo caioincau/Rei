@@ -234,7 +234,13 @@ OURS = {
     'page.game': 'ゲーム画面',
     'page.stopped': '問題が起きたため、ゲームが止まりました。もう一度始めると、タイトルに戻ります。',
     'page.keys': 'クリック、タップ、Enterキー、スペースキーで進みます。Ctrlキーを押している間は文章をスキップします。選択には矢印キー、キャンセルとポーズにはEscキーか右クリックを使います。',
+    'page.touch': 'タップで進みます。長押しで、物語の文章をスキップし、メニューでは前に戻ります。下にスワイプするとポーズメニュー、左右にスワイプするとページをめくれます。',
     'page.start': 'ゲームを始める',
+    # The two buttons beside the picture on a phone, and what the first tap does there on scenes and on members for the quiz.
+    'page.menu': 'メニュー',
+    'page.back': '戻る',
+    'page.skip': 'スキップ',
+    'page.look': 'タップで説明を表示し、もう一度タップで決定します。',
     'album.replay': 'この場面を見る',
     # The Album menu. Its names are in English like those of the title.
     'gallery.album': 'Album',
@@ -255,7 +261,8 @@ OURS = {
     'videos.all': 'すべて再生',
     'flow.seen': '{seen}／{all} 場面',
     'flow.reveal': 'すべて表示',
-    'flow.help': '見たい場面を選んで下さい。\nまだ見ていない場面は「すべて表示」で選べます。\n赤い枠は使徒との戦いです。',
+    'flow.choose': '見たい場面を選んで下さい。',
+    'flow.help': 'まだ見ていない場面は「すべて表示」で選べます。\n赤い枠は使徒との戦いです。',
     'flow.days': '{month}{from}～{to}日',
     'flow.span': '{from}～{to}',
     'flow.least': '{stats} {amount}以上',

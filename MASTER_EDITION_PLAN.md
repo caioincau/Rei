@@ -238,6 +238,7 @@ To check: `python3 tools/validate_i18n.py`, `node tools/check_i18n.mjs`, `node t
 | `canvas.js` | Paints a drawn frame only when it differs from the last one |
 | `albumscreens.js`, `chartscreen.js`, `musicscreen.js`, `player.js` | The Album menu, from the title or the options: the album, the videos, the flowchart and the music player |
 | `controls.js` | Real buttons and fields over the drawn ones, for mouse, touch, keyboard and screen readers |
+| `touch.js` | Taps, holds and swipes of a finger, and whether this is a phone. The layout for phones and tablets is at the end of `style.css` |
 | `store.js` | 18 saves, album, scenes played, learned words, options and quiz records in the browser, and the export file |
 
 | Tool | What it does |
@@ -249,7 +250,7 @@ To check: `python3 tools/validate_i18n.py`, `node tools/check_i18n.mjs`, `node t
 | `film_stills.py` | One picture of each film for the videos page |
 | `album_scenes.mjs` | Works out what each album scene needs to be replayed (`data/replays.json`) |
 | `campaign.mjs` | Plays the game without a browser by pressing its buttons: whole campaigns, `endings`, `album`, `flowchart`, `scripts`, `quiz` |
-| `check_page.mjs` | Opens the built game in Chrome or WebKit, goes through every menu and saves a picture of each in `work/screens/` |
+| `check_page.mjs` | Opens the built game in Chrome or WebKit, goes through every menu and saves a picture of each in `work/screens/`. Its walks `touch` and `upright` play on a phone with a finger, and the word `phone` puts all the others on a touch screen too |
 
 **Checked** (details in `notes/phase4_checks.md`): 48 full campaigns, all 79 ending rules, all 232 album scenes, every script in both versions, and 15 walks through the page in Chrome and WebKit, in Japanese and English, at desktop and phone sizes. No failures are left.
 
@@ -259,7 +260,11 @@ To check: `python3 tools/validate_i18n.py`, `node tools/check_i18n.mjs`, `node t
 - **Our repair of the original:** in `scr_ea083` Rei asks one of five questions. Once all five were asked, the PS2 searched for a new one for ever and hung. `check_data.py` lists it with the other repairs.
 - **DS battle view:** `data/battle.json` says which cut-in and radar film belong to each step. Its pictures are the DS's own and look coarse at 800×600.
 - **Leaving a quiz round** counts as failed: the time saved from the level before is lost, as when time runs out.
-- **On phones** the drawn buttons are small: 20 to 32 pixels high on a phone on its side, 15 to 23 upright, below the usual 44. A tap up to 22 pixels beside a button counts. In Options, where the rows touch, this does not help.
+- **On phones** Start fills the screen and turns it to landscape. An iPhone offers a page neither, so while it is held upright the game itself is drawn turned. If an Android phone leaves full screen by itself, the next touch brings it back, unless the player turned it off in Options.
+  - **Finger:** a tap goes on, also in the black beside the picture. A hold skips text in the story and goes back in a menu, but not on a button, which it only presses slowly. A swipe down opens the pause menu or the System menu, and left or right turns pages.
+  - **Beside the picture** are two buttons of the page, Menu or Back and Skip. A tablet makes the picture a little smaller for them, or shows them below it.
+  - **Two taps:** what a mouse shows by pointing (scenes of the flowchart, members for the quiz) shows with the first tap, and the second one chooses.
+  - **Small buttons:** questions, choices and the System menu are larger on a touch screen, about 44 pixels. Many others are the size of the original, 20 to 32 pixels high, and a tap up to 22 pixels beside a button counts.
 - **No use found** for the DS sounds `ds_quiz_se0` to `se22` and the recordings `ds_quiz_voiceNN` and `exvoiceNN`. They are in `dist/assets`, but nothing plays them.
 
 ### Phase 5 — Automated Verification, Live Browser Walkthrough & Cloudflare Pages Check
@@ -267,8 +272,8 @@ To check: `python3 tools/validate_i18n.py`, `node tools/check_i18n.mjs`, `node t
 
 | Tool | What it does |
 |---|---|
-| `check_dist.py` | Checks `dist/` against Cloudflare's limits: sizes, number of files, references, names, `_headers` |
-| `check_facts.mjs` | Tests 18 single facts of this plan |
+| `check_dist.py` | Checks `dist/` against Cloudflare's limits: sizes, number of files, references, names, `_headers`, what `index.html` asks for early |
+| `check_facts.mjs` | Tests 19 single facts of this plan |
 | `check_canvas.mjs` | Tests that a frame is painted when it changed, and only then |
 | `check_assets.mjs`, `check_network.mjs` | Test loading: retries, lost files, a slow line, a line that goes away |
 | `check_movies.mjs` | Plays every movie in Chrome or WebKit |
@@ -311,7 +316,7 @@ Confirmed directly from the discs and compiled scripts:
 
 ## Not Yet Confirmed
 - Anything by ear: that sounds play is checked, but nobody has listened to the music, voices and effects in the finished game
-- Safari on an iPhone: the checks used WebKit, its engine, and phone-sized windows, because Xcode is not set up on this computer
+- A real phone: the checks used Chrome with real touch events and WebKit, Safari's engine, both as phones. The on-screen keyboard and the turn to landscape of a real Android phone are not part of that
 - The transcriptions of the PC-only voices were made with a speech recogniser and corrected against the Russian text. Nobody has listened to them yet
 - The classical music quiz category: the DS program names it, but the cartridge has no questions for it
 

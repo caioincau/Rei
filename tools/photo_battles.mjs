@@ -36,6 +36,8 @@ async function photograph({ girl, script, view, size }) {
   const SETTLE = 24; // frames until a new picture has faded in
   const MOST = 60000;
   const rest = (ms) => new Promise((done) => { setTimeout(done, ms); });
+  const texts = await import('/js/i18n.js');
+  for (let i = 0; i < 1000 && !(engine.data.scripts[girl] && texts.ready()); i++) await rest(20); // the story comes behind the page
   store.setOption('battle', view);
   store.setOption('movies', false);
   const cells = [];

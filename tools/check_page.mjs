@@ -1,6 +1,7 @@
 // Opens the built game in a real browser, goes through all its menus by their buttons, and reports errors of the page,
 // texts that do not fit, and buttons that lie over each other or do not light up. A picture of each screen goes to work/screens/.
-//   node tools/check_page.mjs [chrome|webkit] [language, such as ja] [WIDTHxHEIGHT] [names…]
+//   node tools/check_page.mjs [chrome|webkit] [phone] [language, such as ja] [WIDTHxHEIGHT] [names…]
+// With "phone" all of it is on a touch screen, where some buttons are larger. The walks touch and upright always are.
 // It needs Playwright (npx playwright-core once is enough) and the game served at http://localhost:8123 or $GAME.
 
 import { mkdirSync } from 'node:fs';
@@ -10,8 +11,8 @@ const words = process.argv.slice(2);
 const kind = words.includes('webkit') ? 'webkit' : 'chrome';
 const language = words.find((word) => /^[a-z]{2}$/.test(word)) ?? 'ja';
 const [width, height] = (words.find((word) => /^\d+x\d+$/.test(word)) ?? '800x600').split('x').map(Number);
-const only = words.filter((word) => !['chrome', 'webkit', language].includes(word) && !/^\d+x\d+$/.test(word));
-const folder = new URL(`../work/screens/${kind}-${language}-${width}x${height}/`, import.meta.url);
+const only = words.filter((word) => !['chrome', 'webkit', 'phone', language].includes(word) && !/^\d+x\d+$/.test(word));
+const folder = new URL(`../work/screens/${kind}${words.includes('phone') ? '-phone' : ''}-${language}-${width}x${height}/`, import.meta.url);
 mkdirSync(folder, { recursive: true });
 
 /** What the page gets to help the check: everything is done by the ids of the buttons, so it works in every language. */
@@ -90,7 +91,10 @@ async function helpers() {
         for (let i = 0; i < 100 && find() < 0; i++) await rest(30); // a menu may still be waiting for its pictures
         if (find() < 0) throw new Error(`no button ${id} in ${check.kind()}: ${check.ids().join(' ')}`);
         await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }); // now its button is there
-        document.querySelectorAll('#menu > button')[find()].click();
+        const { look } = buttons()[find()];
+        const button = document.querySelectorAll('#menu > button')[find()];
+        button.click();
+        if (look && stage.game.over === id) button.click(); // the first tap of a finger only tells about it
         await rest(60);
       }
       return check.kind();
@@ -449,6 +453,10 @@ Object.assign(CHECKS, {
     if (await run(() => document.fullscreenEnabled)) {
       const state = () => run(() => [Boolean(document.fullscreenElement), ...check.layout().buttons.slice(0, 2).map(({ pressed }) => pressed)].join());
       const wait = async (good) => { for (let i = 0; i < 40 && (await state()) !== good; i++) await page.waitForTimeout(50); if ((await state()) !== good) throw new Error(`full screen: ${await state()}, not ${good}`); };
+      if (await run(() => matchMedia('(pointer: coarse)').matches)) { // Start has filled the screen of a phone
+        await wait('true,true,false');
+        await click('fullscreen.false');
+      }
       await wait('false,false,true');
       await click('fullscreen.true');
       await wait('true,true,false');
@@ -601,7 +609,14 @@ Object.assign(CHECKS, {
       check.store.saveQuiz({ level: n, cleared: n, failed: 0, left: 0, people: {} });
       check.engine.start('title', 'main');
       await check.on(); await check.push('quiz'); await check.on(); await check.push('start'); await check.on(); await check.push('go'); await check.on();
-      while (check.kind() === 'quizmembers') { await check.push(check.engine.screen.dialog ? 'dialog0' : check.ids()[0]); await check.on(); }
+      while (check.kind() === 'quizmembers') {
+        const { screen } = check.engine;
+        const [first] = check.ids();
+        await check.push(first);
+        // The game answers with the next frame. Until then the old buttons are still there, and the wrong one would be next.
+        for (let i = 0; i < 100 && check.engine.screen === screen && check.ids()[0] === first; i++) await check.rest(30);
+        await check.on();
+      }
     }, level);
     await start(75);
     let last = null;
@@ -624,6 +639,7 @@ Object.assign(CHECKS, {
         const { engine } = check;
         const order = engine.screen.drawn.order;
         await check.push(check.ids()[0]);
+        for (let i = 0; i < 100 && engine.screen?.part === 'list'; i++) await check.rest(30); // the question opens with the next frame
         engine.answer(n === 0 ? 'pass' : n === 1 ? (order ? '3210' : '1') : order ? '0123' : '0');
         await check.rest(30);
       }, seen.has('pass') ? (seen.has('wrong') ? 2 : 1) : 0);
@@ -827,6 +843,161 @@ Object.assign(CHECKS, {
   },
 });
 
+/** These walks have a phone of their own, whatever size is asked for. */
+const PHONES = { touch: [844, 390], upright: [390, 844] };
+
+/** A finger on the game. Places are those of the stage, 800x600, also when the game is turned; the black beside it is outside of that. */
+async function finger({ page, run }) {
+  const real = kind === 'chrome' ? await page.context().newCDPSession(page) : null; // in WebKit only a tap can be real, the rest is told to the page
+  const send = real ? (type, x, y) => real.send('Input.dispatchTouchEvent', { type: { down: 'touchStart', move: 'touchMove', up: 'touchEnd' }[type], touchPoints: type === 'up' ? [] : [{ x, y }] })
+    : (type, x, y) => run(([name, clientX, clientY]) => {
+      document.elementFromPoint(clientX, clientY).dispatchEvent(new PointerEvent(`pointer${name}`, { pointerId: 9, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, clientX, clientY }));
+    }, [type, x, y]);
+  const place = ([x, y]) => run(([across, down]) => {
+    const { left, top, right, width, height } = document.querySelector('#screen').getBoundingClientRect();
+    const turned = getComputedStyle(document.documentElement).getPropertyValue('--turned').trim() === '1';
+    return turned ? [right - down * width, top + across * height] : [left + across * width, top + down * height];
+  }, [x / 800, y / 600]);
+  /** Where a button of the menu is, or a part of it. */
+  const on = (id, share = 0.5) => run(([name, part]) => {
+    const { fields = [], buttons = [] } = check.layout();
+    const { x, y, w, h } = [...fields, ...buttons].find((one) => one.id === name);
+    return [x + w * part, y + h / 2];
+  }, [id, share]);
+  const at = async (where) => place(typeof where === 'string' ? await on(where) : where);
+  const press = async (x, y) => { await page.touchscreen.tap(x, y); await page.waitForTimeout(150); };
+  return {
+    on,
+    async tap(where) { await press(...await at(where)); },
+    async button(id) { const { x, y, width: w, height: h } = await page.locator(id).boundingBox(); await press(x + w / 2, y + h / 2); },
+    /** Touch down, go to the other places, do something there if asked, and lift. */
+    async drag(from, to = [], then = null, ms = 0) {
+      let last = await at(from);
+      await send('down', ...last);
+      for (const where of to) {
+        const [x, y] = await at(where);
+        for (let i = 1; i <= 5; i++) { await page.waitForTimeout(16); await send('move', last[0] + (x - last[0]) * i / 5, last[1] + (y - last[1]) * i / 5); }
+        last = [x, y];
+      }
+      await page.waitForTimeout(ms);
+      try { await then?.(); } finally { await send('up', ...last); }
+      await page.waitForTimeout(150);
+    },
+  };
+}
+
+/** A phone: Start fills the screen in landscape; taps, holds and swipes; the two buttons beside the picture; sliders, pages and the keyboard. */
+async function onPhone({ run, shot, page }) {
+  const { wait, scene } = story({ run, page });
+  const hand = await finger({ run, page });
+  const name = await run(() => (innerWidth > innerHeight ? 'touch' : 'upright'));
+  const BLACK = [-60, 300]; // left of the picture
+  const kindIs = (what, id) => wait(what, (one) => check.kind() === one, id);
+  const same = (what, found, wanted) => { if (String(found) !== String(wanted)) throw new Error(`${what}: ${found}, not ${wanted}`); };
+
+  const { turned, full, share } = await run(() => {
+    const { width, height } = document.querySelector('#screen').getBoundingClientRect();
+    return { turned: getComputedStyle(document.documentElement).getPropertyValue('--turned').trim() === '1', full: Boolean(document.fullscreenElement) === Boolean(document.fullscreenEnabled),
+      share: Math.max(width, height) / Math.min(width, height) };
+  });
+  same('the game is turned', turned, name === 'upright');
+  same('Start filled the screen', full, true);
+  if (Math.abs(share - 4 / 3) > 0.01) throw new Error(`the picture is ${share} times as wide as high`);
+  await run(() => check.on());
+  const blue = await run(() => [...document.querySelectorAll('*')].filter((element) => !['rgba(0, 0, 0, 0)', 'transparent', undefined].includes(getComputedStyle(element).webkitTapHighlightColor)).map(({ id, tagName }) => id || tagName));
+  if (blue.length) throw new Error(`a tap colours ${blue}`);
+
+  // A button lights up under the finger, and does nothing when the finger goes elsewhere.
+  const lit = () => run(async () => (await import('/js/main.js')).stage.game.over);
+  await hand.drag('album', [], async () => same('under the finger', await lit(), 'album'), 100);
+  if (kind === 'webkit') await hand.tap('album'); // the touch before was only told to the page, and no click follows that
+  await kindIs('a press on Album', 'gallery');
+  await hand.button('#out');
+  await kindIs('the Back button', 'title');
+  await hand.drag('album', [[200, 300]], async () => same('beside the button', await lit(), null));
+  await kindIs('a finger that went away', 'title');
+
+  // The slider follows a finger, and a finger that rests on it does not leave the menu.
+  await hand.drag('option', [], async () => same('under a finger that rests', await lit(), 'option'), 700);
+  await kindIs('a slow press on Options', 'options');
+  await hand.tap('group.sound');
+  await wait('the settings of the sound', () => check.engine.screen.group === 'sound');
+  await hand.drag(await hand.on('volume', 0.1), [await hand.on('volume', 0.8)], null, 700);
+  const volume = await run(() => check.store.options.volume);
+  if (Math.abs(volume - 0.8) > 0.05) throw new Error(`the slider went to ${volume}`);
+  await shot(`${name}_sound`);
+  await hand.drag(BLACK, [], null, 700);
+  await wait('a hold goes back', () => check.kind() === 'options' && !check.engine.screen.group);
+  await hand.button('#out');
+
+  // Pages turn with a swipe. The first tap on a scene tells about it, and the second plays it.
+  await kindIs('out of Options', 'title');
+  await run(() => check.push('album', 'flowchart', 'reveal'));
+  const turnedTo = () => run(() => check.engine.screen.page);
+  await hand.drag([600, 450], [[300, 450]]);
+  same('a swipe to the left', await turnedTo(), 1);
+  await hand.drag([300, 450], [[600, 450]]);
+  same('a swipe to the right', await turnedTo(), 0);
+  await hand.tap('scr_ea001');
+  await kindIs('the first tap on a scene', 'flowchart');
+  same('the first tap on a scene', await lit(), 'scr_ea001');
+  await shot(`${name}_flowchart`);
+  await hand.tap('scr_ea001');
+  await wait('the second tap on a scene', () => !check.engine.screen);
+  await run(() => check.engine.start('title', 'main'));
+
+  // The story.
+  await scene('scr_ea001');
+  const line = () => run(() => check.engine.line);
+  for (const [what, where] of [['on the picture', [300, 200]], ['beside it', BLACK]]) {
+    const before = await line();
+    for (let i = 0; i < 3; i++) await hand.tap(where);
+    if (await line() === before) throw new Error(`three taps ${what} do nothing`);
+  }
+  const hurry = () => run(() => check.engine.hurry);
+  await hand.drag([300, 200], [], async () => same('a hold skips', await hurry(), true), 700);
+  same('and stops', await hurry(), false);
+  await hand.button('#skip');
+  same('the Skip button', await hurry(), true);
+  await hand.tap([300, 200]);
+  same('a tap after it', await hurry(), false);
+  await shot(`${name}_story`);
+  await hand.drag([300, 100], [[310, 350]]);
+  await kindIs('a swipe down', 'pause');
+  await shot(`${name}_pause`);
+  await hand.drag(BLACK, [], null, 700);
+  await wait('a hold over the pause menu', () => !check.engine.paused);
+  if (kind === 'chrome') { // only there a touch that rests can be real
+    const { x, y } = await page.locator('#out').boundingBox();
+    const real = await page.context().newCDPSession(page);
+    await real.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x + 20, y: y + 20 }] });
+    await page.waitForTimeout(700);
+    same('a finger on the Menu button skips', await hurry(), false);
+    await real.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } else await hand.button('#out');
+  await kindIs('the Menu button', 'pause');
+  await hand.button('#out');
+  await wait('the Back button of the pause menu', () => !check.engine.paused);
+
+  // The keyboard comes with a tap on the field and not before. It covers the lower half, so the field moves up.
+  await run(async () => { check.engine.start('title', 'main'); await check.on(); await check.push('new', 'rei'); await check.on(); });
+  const writing = () => run(() => document.activeElement.type === 'text');
+  await page.waitForSelector('#menu input[type="text"]'); // the page builds it with the next frame
+  same('the keyboard is up already', await writing(), false);
+  await hand.tap('name');
+  same('a tap on the field', await writing(), true);
+  await shot(`${name}_name`);
+  const low = await run(() => document.activeElement.getBoundingClientRect().bottom / innerHeight);
+  if (low > 0.4) throw new Error(`the field ends at ${low.toFixed(2)} of the screen, under the keyboard`);
+  await hand.tap([400, 560]);
+  same('a tap beside the field', await writing(), false);
+  await hand.tap('name');
+  await page.keyboard.type('A');
+  await hand.tap('ok');
+  await wait('OK while the keyboard is up', () => !check.engine.screen || check.kind() !== 'name');
+}
+Object.assign(CHECKS, { touch: onPhone, upright: onPhone });
+
 let failed = 0;
 const lines = [];
 const say = (line) => lines.push(line);
@@ -837,7 +1008,9 @@ const queue = [...names];
 async function worker() {
   while (queue.length) {
     const name = queue.shift();
-    const context = await app.newContext({ viewport: { width, height }, acceptDownloads: true, locale: language, reducedMotion: 'no-preference' });
+    const [w, h] = PHONES[name] ?? [width, height];
+    const phone = (PHONES[name] || words.includes('phone')) && { screen: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
+    const context = await app.newContext({ viewport: { width: w, height: h }, acceptDownloads: true, locale: language, reducedMotion: 'no-preference', ...phone });
     const page = await context.newPage();
     const problems = [];
     page.on('console', (message) => { if (['error', 'warning'].includes(message.type())) problems.push(message.text()); });
@@ -859,7 +1032,7 @@ async function worker() {
       await page.goto(address);
       await page.waitForSelector('#begin', { state: 'visible' });
       if (name === names[0]) await page.screenshot({ path: new URL('start.png', folder).pathname.replaceAll('%20', ' ') });
-      await page.click('#begin');
+      await (phone ? page.tap('#begin') : page.click('#begin'));
       await run(helpers);
       await CHECKS[name]({ run, shot, page });
     } catch (error) {

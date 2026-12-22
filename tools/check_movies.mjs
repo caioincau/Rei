@@ -57,8 +57,19 @@ const first = await page.evaluate(async () => {
 console.log(`${kind}: after a tap on the start button`, JSON.stringify(first));
 if (first.heard.length < 2 || first.context !== 'running') errors.push('the opening has no sound');
 await page.locator('#next').tap(); // a tap ends the opening
-await page.waitForFunction(async () => (await import('/js/main.js')).engine.screen?.kind === 'title', null, { timeout: 10000 });
-console.log(`${kind}: a tap ends the opening, and the title menu is there`);
+/** Until the page says yes, or `ms` have passed. page.waitForFunction() takes a promise for a yes. */
+async function wait(ready, ms = 10000) {
+  const from = performance.now();
+  while (!await page.evaluate(ready)) {
+    if (performance.now() - from > ms) return false;
+    await page.waitForTimeout(50);
+  }
+  return true;
+}
+if (await wait(async () => (await import('/js/main.js')).engine.screen?.kind === 'title')) console.log(`${kind}: a tap ends the opening, and the title menu is there`);
+else errors.push('a tap on the opening does not lead to the title menu');
+// The title menu waits for the story by itself. What follows jumps past that.
+if (!await wait(async () => Boolean((await import('/js/main.js')).engine.data.scripts.rei) && (await import('/js/i18n.js')).ready())) errors.push('the story did not come');
 
 // Battle movies in both views and a film of the DS's map, each from the first scene that has one.
 const scenes = { 'a PS2 battle movie': ['ps2', 0x67], 'a DS battle movie': ['ds', 0x67], 'a film of the DS\'s map': ['ds', 0xa5] };

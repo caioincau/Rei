@@ -20,10 +20,10 @@ const music = {
     const { tune, on, position, length } = player;
     const part = length ? position / length : 0;
     const keys = [
-      { id: 'previous', label: texts.text('ui:page.previous'), act: () => player.skip(-1) },
+      { id: 'previous', label: texts.text('ui:page.previous'), turn: -1, act: () => player.skip(-1) },
       { id: 'play', label: texts.text(on ? 'ui:music.pause' : 'ui:music.play'), act: () => player.toggle() },
       { id: 'stop', label: texts.text('ui:music.stop'), act: () => player.stop() },
-      { id: 'next', label: texts.text('ui:page.next'), act: () => player.skip(1) },
+      { id: 'next', label: texts.text('ui:page.next'), turn: 1, act: () => player.skip(1) },
     ];
     return {
       name: texts.text('ui:gallery.music'),

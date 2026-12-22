@@ -3,6 +3,7 @@
 
 import { STAGE } from './pen.js';
 import { caption, cover, date, DIM, MARK, plate, YELLOW } from './parts.js';
+import { coarse } from './touch.js';
 
 const BODY = { x: 52, y: 122, w: 696 };
 const ROUTE = { w: 156, h: 56, across: 180, down: 76 }; // a scene, and how far it is to the next one
@@ -89,13 +90,13 @@ const flowchart = {
         })),
         ...pages.map(({ name }, i) => ({
           id: `page${i}`, label: texts.text(`ui:flow.page.${name}`), x: TABS.x + w * i, y: TABS.y, w: w - TABS.gap, h: TABS.h,
-          pressed: i === screen.page, start: i === screen.page, act: () => { screen.page = i; },
+          pressed: i === screen.page, start: i === screen.page, turn: i - screen.page, act: () => { screen.page = i; },
         })),
         ...places(pages[screen.page]).map((scene) => {
           const { script, title, x, y, w: width, h } = scene;
           const seen = wasSeen(scene, store);
           return {
-            id: script, scene, seen, shown: seen || reveal, x, y, w: width, h, disabled: !seen && !reveal,
+            id: script, scene, seen, shown: seen || reveal, x, y, w: width, h, disabled: !seen && !reveal, look: true,
             label: texts.text(seen || reveal ? title : 'ui:album.unseen'), hint: [days(texts, scene), !seen && reveal ? texts.text('ui:album.unseen') : ''].filter(Boolean).join('. '),
             act: play(scene),
           };
@@ -128,7 +129,7 @@ const flowchart = {
         if (game.over === id) lit = button;
       } else plate(pen, game, button, { size: /^page/.test(id) ? 15 : 17, on: button.pressed });
     }
-    const text = lit ? [lit.label, about(game, screen.girl, lit.scene)].filter(Boolean).join('\n') : texts.text('ui:flow.help');
+    const text = lit ? [lit.label, about(game, screen.girl, lit.scene)].filter(Boolean).join('\n') : `${texts.text(coarse.matches ? 'ui:page.look' : 'ui:flow.choose')}\n${texts.text('ui:flow.help')}`;
     pen.text(text, 220, 516, 378, 66, { size: 14, rows: 4, line: 16.5, edge: '#000' });
   },
 };

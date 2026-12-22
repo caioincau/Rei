@@ -56,9 +56,20 @@ def main():
     parts = dict(re.findall(r"(\w+): '(-?\w*)'", re.search(r'const FILES = \{(.*?)\}', files['js/i18n.js'].read_text())[1]))
     asked |= {'data/lang/index.json', *(f'data/lang/{one["id"]}{parts[part]}.json' for one in languages for part in one['parts'])}
     scripts = re.search(r'const SCRIPTS = \[(.*?)\]', files['js/main.js'].read_text())[1]
-    asked |= {'data/quiz.json', *(f'data/scripts_{name}.json' for name in re.findall(r"'(\w+)'", scripts))}
+    asked |= {f'data/scripts_{name}.json' for name in re.findall(r"'(\w+)'", scripts)}
     tables = re.search(r'const TABLES = \[(.*?)\]', files['js/main.js'].read_text(), re.S)[1]
-    asked |= {f'data/{name}.json' for name in re.findall(r"'(\w+)'", tables)}
+    first = {'assets/manifest.json', 'data/lang/index.json', 'data/scripts_title.json', *(f'data/{name}.json' for name in re.findall(r"'(\w+)'", tables))}
+    asked |= first
+
+    # The page names what it starts with, so that a browser asks for all of it at once.
+    first |= {name for name in files if name.startswith('js/')} - {'js/main.js'}
+    hints = [(kind, name) for kind, name in re.findall(r'<link rel="(modulepreload|preload)"[^>]* href="([^"]+)"', html)]
+    hinted = {name for _, name in hints}
+    problems.extend(f'index.html does not ask for {name} early' for name in sorted(first - hinted))
+    problems.extend(f'index.html asks for {name} early, but the page does not start with it' for name in sorted(hinted - first))
+    problems.extend(f'index.html names {name} twice' for name, count in Counter(name for _, name in hints).items() if count > 1)
+    problems.extend(f'index.html has crossorigin, and Safari would load the file twice: {tag}' for tag in re.findall(r'<link rel="preload"[^>]*crossorigin[^>]*>', html))
+    problems.extend(f'index.html asks for {name} as the wrong kind' for kind, name in hints if (kind == 'modulepreload') != name.endswith('.js'))
     for name in files:
         if name.startswith('data/'):
             json.loads(files[name].read_text())
@@ -85,6 +96,9 @@ def main():
     kept = set(re.findall(r'^/(\S+)/\*\n\s+Cache-Control:.*immutable', headers, re.M))
     problems.extend(f'_headers says nothing about {folder}' for folder in sorted(folders - kept))
     problems.extend(f'_headers speaks of {folder}, which is not there' for folder in sorted(kept - folders))
+    # What keeps its name when it changes may not be kept for long: old code beside new data can stop the game.
+    timed = set(re.findall(r'^(/\S*)\n(?:[ \t]+.*\n)*?[ \t]+Cache-Control:', headers, re.M))
+    problems.extend(f'_headers sets a time for {path}, whose files keep their names' for path in sorted(timed - {f'/{folder}/*' for folder in kept} - {'/favicon.ico'}))
 
     kinds = Counter(name.rsplit('.', 1)[-1] for name in files)
     print(f'{len(files)} files, {sum(sizes.values()) / 2**20:.0f} MiB, largest {max(sizes, key=sizes.get)} with {max(sizes.values()) / 2**20:.1f} MiB')

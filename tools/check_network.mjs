@@ -30,6 +30,14 @@ async function open({ kilobits, lose, files = '**/assets/**' } = {}) {
 }
 
 const shown = (page, id) => page.locator(`#${id}`).isVisible();
+/** Wait for something the page has to look up first. page.waitForFunction() takes a promise for a yes. */
+async function wait(page, ready, limit, more) {
+  const from = performance.now();
+  while (!await page.evaluate(ready, more)) {
+    assert.ok(performance.now() - from < limit, `after ${seconds(from)} s still not: ${ready}`);
+    await page.waitForTimeout(50);
+  }
+}
 /** Press start, wait for the title menu, then play Rei's first scene until it has shown `lines` lines. */
 async function play(page, lines, limit = 40000) {
   const from = performance.now();
@@ -53,8 +61,11 @@ async function play(page, lines, limit = 40000) {
   await page.evaluate(() => { window.seen = new Set(); });
   await until(({ screen }) => screen, press);
   const title = seconds(from);
-  // From the title menu the game waits for the words of the story by itself. This jumps into a scene past that.
-  await page.waitForFunction(async () => (await import('/js/i18n.js')).ready(), null, { timeout: limit });
+  // From the title menu the game waits for the story by itself. This jumps into a scene past that.
+  await wait(page, async () => {
+    const [{ engine }, texts] = await Promise.all([import('/js/main.js'), import('/js/i18n.js')]);
+    return Boolean(engine.data.scripts.rei) && texts.ready();
+  }, limit);
   await page.evaluate(async () => {
     const { engine } = await import('/js/main.js');
     window.seen.clear();
@@ -64,11 +75,38 @@ async function play(page, lines, limit = 40000) {
   return `start button after ${start} s, title menu after ${title} s, ${lines} lines after ${seconds(from)} s`;
 }
 
+/** A part of the story does not come: `files`. The title works without it. */
+async function storyFails(files) {
+  let away = true;
+  const { app, page, errors } = await open({ files, lose: () => (away ? 'offline' : null) });
+  await page.locator('#begin').click({ timeout: 10000 });
+  const press = (id) => page.evaluate(async (wanted) => {
+    const [{ engine, stage }, { layout }] = await Promise.all([import('/js/main.js'), import('/js/screens.js')]);
+    for (;;) {
+      const button = engine.screen && layout(engine.screen, stage.game).buttons.find((one) => one.id === wanted);
+      if (button) { button.act(); return; }
+      if (!engine.screen) engine.press();
+      await new Promise((done) => { setTimeout(done, 30); });
+    }
+  }, id);
+  for (const id of ['option', 'exit', 'new']) await press(id);
+  assert.ok(!await shown(page, 'problem'), 'the player was bothered before it mattered');
+  await press('rei');
+  await page.locator('#problem').waitFor({ timeout: 10000 });
+  away = false;
+  await page.click('#retry');
+  await page.locator('#problem').waitFor({ state: 'hidden', timeout: 10000 });
+  await wait(page, async () => (await import('/js/main.js')).engine.view.window.text, 20000);
+  const text = await page.evaluate(async () => (await import('/js/main.js')).engine.view.window.text);
+  assert.ok(!/^[a-z_\d]+:\d+$/.test(text), `the page shows ${text}`);
+  assert.deepEqual(errors, []);
+  await app.close();
+}
+
 const tests = {
   async 'a phone\'s line (1.6 Mbit/s, 150 ms) reaches the start and plays'() {
     const { app, page, errors } = await open({ kilobits: 1600 });
-    await page.waitForTimeout(2000);
-    assert.ok(await shown(page, 'arriving'), 'the page is empty while it loads');
+    await page.locator('#arriving').waitFor({ timeout: 1800 }); // or else the page is empty while it loads
     const times = await play(page, 6, 55000);
     assert.ok(!await shown(page, 'arriving'));
     assert.deepEqual(errors, []);
@@ -103,7 +141,7 @@ const tests = {
     away = false;
     await page.click('#retry');
     await page.locator('#problem').waitFor({ state: 'hidden', timeout: 10000 });
-    await page.waitForFunction(async (was) => { const { engine } = await import('/js/main.js'); return `${engine.script}:${engine.line}` !== was; }, at, { timeout: 15000 });
+    await wait(page, async (was) => { const { engine } = await import('/js/main.js'); return `${engine.script}:${engine.line}` !== was; }, 15000, at);
     assert.deepEqual(errors, []);
     clearInterval(pressing);
     await app.close();
@@ -116,32 +154,8 @@ const tests = {
     await app.close();
     return 'all voices missing';
   },
-  async 'the words of the story fail: the title works, then the player is told, and "try again" goes on'() {
-    let away = true;
-    const { app, page, errors } = await open({ files: '**/data/lang/ja.json', lose: () => (away ? 'offline' : null) });
-    await page.locator('#begin').click({ timeout: 10000 });
-    const press = (id) => page.evaluate(async (wanted) => {
-      const [{ engine, stage }, { layout }] = await Promise.all([import('/js/main.js'), import('/js/screens.js')]);
-      for (;;) {
-        const button = engine.screen && layout(engine.screen, stage.game).buttons.find((one) => one.id === wanted);
-        if (button) { button.act(); return; }
-        if (!engine.screen) engine.press();
-        await new Promise((done) => { setTimeout(done, 30); });
-      }
-    }, id);
-    for (const id of ['option', 'exit', 'new']) await press(id);
-    assert.ok(!await shown(page, 'problem'), 'the player was bothered before it mattered');
-    await press('rei');
-    await page.locator('#problem').waitFor({ timeout: 10000 });
-    away = false;
-    await page.click('#retry');
-    await page.locator('#problem').waitFor({ state: 'hidden', timeout: 10000 });
-    await page.waitForFunction(async () => (await import('/js/main.js')).engine.view.window.text, null, { timeout: 20000 });
-    const text = await page.evaluate(async () => (await import('/js/main.js')).engine.view.window.text);
-    assert.ok(!/^[a-z_\d]+:\d+$/.test(text), `the page shows ${text}`);
-    assert.deepEqual(errors, []);
-    await app.close();
-  },
+  async 'the words of the story fail: the title works, then the player is told, and "try again" goes on'() { await storyFails('**/data/lang/ja.json'); },
+  async 'its scripts fail: the same'() { await storyFails('**/data/scripts_asuka.json'); },
   async 'without the game\'s own data the page says so'() {
     const { app, page } = await open({ lose: (url) => (url.endsWith('manifest.json') ? 'offline' : null) });
     await page.locator('#offline').waitFor({ timeout: 10000 });
@@ -167,4 +181,4 @@ await Promise.all(Object.entries(tests).map(async ([name, test]) => {
   }
 }));
 console.log(`${Object.keys(tests).length - failed} ok, ${failed} failed`);
-process.exitCode = failed ? 1 : 0;
+process.exit(failed ? 1 : 0); // a test that failed has left its browser open

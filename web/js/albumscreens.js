@@ -3,6 +3,7 @@
 import { wasSeen } from './chartscreen.js';
 import { STAGE, SX, SY } from './pen.js';
 import { caption, cover, MARK, panel, plate, YELLOW } from './parts.js';
+import { coarse } from './touch.js';
 
 const INK = '#123070'; // of what is written on the frame
 
@@ -78,8 +79,8 @@ function page(screen, { engine, texts }, sections, entries) {
         act: () => Object.assign(screen, { section: i, page: 0 }),
       })),
       ...entries.slice(screen.page * PICTURES, (screen.page + 1) * PICTURES).map((entry, i) => ({ ...entry, id: `picture${i}`, entry, ...thumb(i) })),
-      { id: 'previous', label: texts.text('ui:page.previous'), x: 562, y: 413, w: 76, h: 45, disabled: pages < 2, act: turn(-1) },
-      { id: 'next', label: texts.text('ui:page.next'), x: 562, y: 460, w: 76, h: 45, disabled: pages < 2, act: turn(1) },
+      { id: 'previous', label: texts.text('ui:page.previous'), x: 562, y: 413, w: 76, h: 45, disabled: pages < 2, turn: -1, act: turn(-1) },
+      { id: 'next', label: texts.text('ui:page.next'), x: 562, y: 460, w: 76, h: 45, disabled: pages < 2, turn: 1, act: turn(1) },
       { id: 'exit', label: texts.text('ui:album.exit'), x: 645, y: 413, w: 48, h: 93, cancel: true, act: () => engine.answer(null) },
     ],
   };
@@ -90,7 +91,7 @@ function drawPage(pen, screen, game, { name: heading, buttons, pages }) {
   pen.picture('ui_album', 0, 0);
   pen.text(heading, 260, 42, 280, 44, { size: 30, weight: 700 });
   pen.text(game.texts.text('ui:album.page', { page: screen.page + 1, pages }), 300, 531, 200, 34, { size: 20 });
-  let shown = '';
+  let shown = coarse.matches && buttons.some(({ look }) => look) ? game.texts.text('ui:page.look') : '';
   for (const button of buttons) {
     const { id, x, y, w, h, entry, label, pressed, disabled } = button;
     const lit = game.over === id;
@@ -162,8 +163,8 @@ const album = {
         name: nameOf(texts, entry),
         buttons: [
           { id: 'back', label: texts.text('ui:title.back'), x: 20, y: 540, w: 130, h: 44, cancel: true, start: true, act: () => { screen.shown = undefined; } },
-          { id: 'earlier', label: texts.text('ui:page.previous'), x: 160, y: 540, w: 110, h: 44, act: next(-1) },
-          { id: 'later', label: texts.text('ui:page.next'), x: 280, y: 540, w: 110, h: 44, act: next(1) },
+          { id: 'earlier', label: texts.text('ui:page.previous'), x: 160, y: 540, w: 110, h: 44, turn: -1, act: next(-1) },
+          { id: 'later', label: texts.text('ui:page.next'), x: 280, y: 540, w: 110, h: 44, turn: 1, act: next(1) },
           ...(entry.when === null ? [] : [{ id: 'replay', label: texts.text('ui:album.replay'), x: 600, y: 540, w: 180, h: 44, act: play(entry) }]),
         ],
       };
@@ -229,7 +230,7 @@ const videos = {
     const sections = VIDEOS.map((id) => (
       ['rei', 'asuka'].includes(id) ? `${texts.text(`ui:slot.${id}`)} ${texts.text('ui:album.ending')}` : texts.text(`ui:videos.section.${id}`)));
     const open = entries.filter(({ disabled }) => !disabled).map(({ scene }) => scene);
-    const { pages, buttons } = page(screen, game, sections, entries.map(({ scene, ...entry }) => ({ ...entry, act: () => engine.answer(scene) })));
+    const { pages, buttons } = page(screen, game, sections, entries.map(({ scene, ...entry }) => ({ ...entry, look: true, act: () => engine.answer(scene) })));
     return {
       name: texts.text('ui:gallery.videos'), pages,
       buttons: [...buttons, { id: 'all', label: texts.text('ui:videos.all'), x: 92, y: 531, w: 180, h: 38, disabled: !open.length, act: () => engine.answer(open) }],

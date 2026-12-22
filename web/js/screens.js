@@ -3,7 +3,8 @@
 //
 // A button is { id, label, x, y, w, h, act }, and may have: cancel (a way back; Escape does it too), escape (Escape
 // does it too, but it is no way back), disabled, pressed (an option that is on), start (where the keyboard begins),
-// quiet (its act makes its own sound).
+// quiet (its act makes its own sound), turn (1 for the next page and -1 for the one before: a swipe does it too), look
+// (what lights up says more about it, so the first tap of a finger only shows that).
 // A field is a real control over the picture: { id, type, label, x, y, w, h, value, change }, and may have start.
 // A slider (range) goes from 0 to 1 by its `step` and is drawn like a button; `said` is its value in words.
 
@@ -15,6 +16,7 @@ import { ask, date, dialogLayout, DIM, drawDialog, GREEN, inside, MARK, money, O
 import { quizScreens } from './quizscreens.js';
 import { MONEY } from './state.js';
 import { OPTIONS } from './store.js';
+import { coarse } from './touch.js';
 
 /** Any menu's buttons, or those of the question over it. */
 export const layout = (screen, game) => (screen.dialog ? dialogLayout(screen, game) : SCREENS[screen.kind].layout(screen, game));
@@ -78,6 +80,7 @@ const COMMANDS = [
   { id: 'schedule', answer: 5, x: 639, y: 472, w: 79, h: 80, picture: 'ui_schedule_button' },
 ];
 const SYSTEM = [['save', 8], ['load', 7], ['option', 9], ['title', 10], ['cancel', null]];
+const SYSTEM_MENU = { x: 360, y: coarse.matches ? 95 : 125, w: 260, row: coarse.matches ? 72 : 50 };
 
 const commands = {
   pictures: () => ['pc_cmd01', 'pc_frmslct', ...COMMANDS.map(({ picture }) => picture)],
@@ -86,7 +89,7 @@ const commands = {
       return {
         name: texts.text('ui:menu.system'),
         buttons: SYSTEM.map(([id, answer], i) => ({
-          id, label: texts.text(`ui:menu.${id}`), x: 380, y: 150 + i * 50, w: 220, h: 44, cancel: answer === null, start: i === 0,
+          id, label: texts.text(`ui:menu.${id}`), x: SYSTEM_MENU.x + 20, y: SYSTEM_MENU.y + 25 + i * SYSTEM_MENU.row, w: SYSTEM_MENU.w - 40, h: SYSTEM_MENU.row - 6, cancel: answer === null, start: i === 0,
           act() {
             screen.system = false;
             if (answer !== null) engine.answer(answer);
@@ -116,7 +119,8 @@ const commands = {
       else pen.text(label, x + 4, y + h - 22, w - 8, 18, { size: 13, colour: YELLOW, edge: '#000' });
     }
     if (screen.system) {
-      panel(pen, 360, 125, 260, 285);
+      const { x, y, w, row } = SYSTEM_MENU;
+      panel(pen, x, y, w, 35 + row * SYSTEM.length);
       for (const button of commands.layout(screen, game).buttons) plate(pen, game, button);
     }
   },
@@ -386,8 +390,8 @@ const items = {
     const turn = (by) => () => { screen.page = (screen.page + by + pages) % pages; };
     if (pages > 1) {
       buttons.push(
-        { id: 'previous', label: texts.text('ui:page.previous'), x: BOARD.x + 22, y: BOARD.y + 450, w: 52, h: 46, act: turn(-1) },
-        { id: 'next', label: texts.text('ui:page.next'), x: BOARD.x + 408, y: BOARD.y + 450, w: 52, h: 46, act: turn(1) },
+        { id: 'previous', label: texts.text('ui:page.previous'), x: BOARD.x + 22, y: BOARD.y + 450, w: 52, h: 46, turn: -1, act: turn(-1) },
+        { id: 'next', label: texts.text('ui:page.next'), x: BOARD.x + 408, y: BOARD.y + 450, w: 52, h: 46, turn: 1, act: turn(1) },
       );
     }
     buttons.push({ id: 'exit', label: texts.text('ui:button.exit'), x: BOARD.x + 406, y: BOARD.y + 46, w: 60, h: 60, cancel: true, start: !buttons.length, act: () => engine.answer(null) });
@@ -438,22 +442,25 @@ const items = {
 // --- Choices ------------------------------------------------------------------------
 
 const LINE = 38;
+const ABOVE_THE_TEXT = 410; // where the text window begins
 const choice = {
   pictures: () => ['pc_frmslct', 'ui_mark'],
-  /** The window is as wide as its longest answer and stays on the stage. */
+  /** The window is as wide as its longest answer and stays on the stage. For a finger its lines are as high as there is room for. */
   box({ x, y, choices, columns = 1 }) {
     const wide = (label) => [...label].reduce((sum, letter) => sum + (letter.codePointAt(0) < 0x2000 ? 0.62 : 1), 0);
-    const column = inside(Math.max(...choices.map(({ label }) => wide(label))) * 20 + 44, 150, columns > 1 ? 330 : 700);
+    const size = coarse.matches ? 24 : 20;
+    const column = inside(Math.max(...choices.map(({ label }) => wide(label))) * size + 44, 150, columns > 1 ? 330 : 700);
     const rows = Math.ceil(choices.length / columns);
-    const [w, h] = [column * columns + 32, rows * LINE + 40];
+    const line = coarse.matches ? inside((ABOVE_THE_TEXT - 6 - 40) / rows, LINE, 68) : LINE;
+    const [w, h] = [column * columns + 32, rows * line + 40];
     const left = inside(x * SX, 10, STAGE.width - w - 10);
-    return { x: left, y: inside(y * SY, 6, Math.max(6, 410 - h)), w, h, column, rows };
+    return { x: left, y: inside(y * SY, 6, Math.max(6, ABOVE_THE_TEXT - h)), w, h, column, rows, line, size };
   },
   layout(screen, { engine }) {
-    const { x, y, column, rows } = choice.box(screen);
+    const { x, y, column, rows, line } = choice.box(screen);
     return {
       buttons: screen.choices.map(({ label }, i) => ({
-        id: `choice${i}`, label, x: x + 16 + column * Math.floor(i / rows), y: y + 22 + LINE * (i % rows), w: column, h: LINE,
+        id: `choice${i}`, label, x: x + 16 + column * Math.floor(i / rows), y: y + 22 + line * (i % rows), w: column, h: line,
         start: i === Math.max(0, screen.start), cancel: i === screen.cancel, act: () => engine.answer(i),
       })),
     };
@@ -464,7 +471,7 @@ const choice = {
     for (const { id, label, x, y, w, h } of choice.layout(screen, game).buttons) {
       const lit = game.over === id;
       if (lit) pen.panel('ui_mark', x - 2, y + 1, w + 4, h - 2, ...MARK);
-      pen.text(label, x + 14, y, w - 28, h, { size: 20, align: 'left', colour: lit ? '#fff' : YELLOW, edge: '#000' });
+      pen.text(label, x + 14, y, w - 28, h, { size: box.size, align: 'left', colour: lit ? '#fff' : YELLOW, edge: '#000' });
     }
   },
 };

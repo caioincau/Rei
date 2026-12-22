@@ -307,19 +307,53 @@ const tests = {
     assert.equal(heard(), undefined, 'a song began after the end');
   },
 
-  'the title works before the words of the story are here, and the game waits for them'() {
+  'the title works before the story is here, its words or its scripts, and the game waits for it'() {
     const set = setUp();
     const { engine } = set;
     let here = false;
     engine.texts = { ...texts, ready: () => here };
+    engine.data = { ...data, scripts: { title: data.scripts.title } };
     engine.start('title', 'title');
     press(set, 'option', 'group.sound', 'back', 'exit', 'new', 'rei');
     for (let i = 0; i < 100; i++) engine.tick();
     assert.ok(engine.view.loading && engine.state === null);
     here = true;
+    for (let i = 0; i < 100; i++) engine.tick();
+    assert.ok(engine.view.loading && engine.state === null, 'it went on without the scripts');
+    Object.assign(engine.data.scripts, data.scripts);
     for (let i = 0; i < 100 && !engine.state; i++) engine.tick();
     assert.equal(engine.state.girl, 'rei');
     assert.ok(!engine.view.loading);
+  },
+
+  'while the title menu is open, the files of the first scenes are fetched, once and without hurry'() {
+    const { engine } = setUp();
+    const { want } = engine.assets;
+    const asked = [];
+    engine.assets.want = (ids, how) => { if (engine.screen?.kind === 'title') asked.push([ids, how]); want(ids, how); };
+    engine.data = { ...data, scripts: { title: data.scripts.title } };
+    engine.start('title', 'title');
+    for (let i = 0; i < 100; i++) engine.tick();
+    assert.equal(engine.screen.kind, 'title');
+    assert.equal(asked.length, 0, 'before the scripts are here');
+    Object.assign(engine.data.scripts, data.scripts);
+    for (let i = 0; i < 100; i++) engine.tick();
+    assert.equal(asked.length, 1);
+    const [[files, how]] = asked;
+    assert.ok(how.soon);
+    // What the first line of each girl needs is among them.
+    for (const [girl, world, scene] of [['rei', 'aya', 'scr_ea001'], ['asuka', 'asuka', 'scr_es001']]) {
+      const { engine: game } = setUp();
+      const needed = new Set();
+      game.assets.want = (ids, { soon = false } = {}) => { if (!soon) ids.forEach((id) => needed.add(id)); };
+      const late = new Set();
+      game.assets.ready = (id) => { if (late.has(id)) return true; late.add(id); return false; };
+      game.state = game.newState(girl);
+      game.start(world, scene);
+      for (let i = 0; i < 600 && !game.view.window.text; i++) game.tick();
+      assert.ok(game.view.window.text && needed.size > 0, girl);
+      assert.deepEqual([...needed].filter((id) => !files.includes(id)), [], girl);
+    }
   },
 
   'the album has 217 pictures and the extras'() {

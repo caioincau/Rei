@@ -13,8 +13,12 @@ async function fetchOk(url, options) {
   return response;
 }
 
+/**
+ * Data of the game. index.html preloads some of it, and only a request like the one of its <link> picks that up. Safari
+ * would fetch it twice with any other mode, or with `crossorigin` on the <link>.
+ */
 export async function json(url, options) {
-  return (await fetchOk(url, options)).json();
+  return (await fetchOk(url, { mode: 'no-cors', credentials: 'include', ...options })).json();
 }
 
 const pause = (ms) => new Promise((done) => { setTimeout(done, ms); });

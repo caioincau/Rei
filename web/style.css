@@ -7,20 +7,29 @@
   --letterbox: #000;
   --window-top: #0b1c46;
   --window-bottom: #0d3f86;
+  --lit: var(--window-bottom); /* under the mouse or the keyboard */
   --steel: #86a3c3;
   --text: #f2f6fb;
   --muted: #b3c3d6;
   --radius: 6px;
+  /* The screen as the game stands on it. Turned (see "Phones and tablets"), its sides change places. */
+  --turned: 0; /* js/touch.js reads it */
+  --w: 100vw;
+  --h: 100dvh;
+  --in-top: env(safe-area-inset-top, 0px);
+  --in-right: env(safe-area-inset-right, 0px);
+  --in-bottom: env(safe-area-inset-bottom, 0px);
+  --in-left: env(safe-area-inset-left, 0px);
   color-scheme: dark;
   font-family: var(--font, sans-serif); /* js/main.js sets it to the language's own */
 }
 
-*, *::before, *::after { box-sizing: border-box; }
+*, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; } /* no blue box where a finger taps */
 [hidden] { display: none !important; }
 
 body {
   margin: 0;
-  min-height: 100dvh;
+  min-height: var(--h);
   display: grid;
   grid-template: 1fr / minmax(0, 1fr);
   background: var(--letterbox);
@@ -44,18 +53,18 @@ button, select { font: inherit; color: inherit; }
 main { grid-area: 1 / 1; display: grid; place-items: center; }
 .screen {
   position: relative;
-  width: min(100vw, 100dvh * 4 / 3);
+  width: min(var(--w), var(--h) * 4 / 3);
   aspect-ratio: 4 / 3;
   container-type: size;
 }
 .screen canvas { display: block; width: 100%; height: 100%; }
-.next { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
+.next { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; }
 .next:focus-visible { outline-offset: -3px; }
 
 /* The menu's controls are drawn on the canvas. These lie over them, invisible. */
 .menu { position: absolute; inset: 0; }
 .menu > * { position: absolute; margin: 0; }
-.menu button { padding: 0; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
+.menu button { padding: 0; border: 0; background: none; }
 .menu input, .menu select {
   padding-inline: 0.6em;
   border: 2px solid var(--steel);
@@ -65,11 +74,11 @@ main { grid-area: 1 / 1; display: grid; place-items: center; }
   font: 600 max(16px, 2.5cqw) / 1.2 var(--font, sans-serif);
 }
 .menu select { font-size: max(12px, 2.2cqw); padding-block: 0; }
-.menu :is(input, select):is(:hover, :focus-visible) { border-color: var(--text); background: var(--window-bottom); }
+.menu :is(input, select):is(:hover, :focus-visible) { border-color: var(--text); background: var(--lit); }
 .menu input.light { background: #fff; color: #1b2f5c; border-color: #6d8fd6; }
 .menu input.light:is(:hover, :focus-visible) { border-color: #1b2f5c; }
 /* A slider is drawn like the buttons. Its handle is as wide as the drawn one, so both stand in the same place. */
-.menu input[type="range"] { --handle: 3cqw; appearance: none; padding: 0; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
+.menu input[type="range"] { --handle: 3cqw; appearance: none; padding: 0; border: 0; background: none; }
 .menu input::-webkit-slider-runnable-track { height: 100%; }
 .menu input::-webkit-slider-thumb { appearance: none; width: var(--handle); height: 100%; }
 .menu input::-moz-range-thumb { width: var(--handle); height: 100%; border: 0; border-radius: 0; background: none; }
@@ -79,6 +88,8 @@ main { grid-area: 1 / 1; display: grid; place-items: center; }
 .problem { background: #000d; }
 .start { background: var(--letterbox); }
 .start h1 { margin: 0; font-size: clamp(1.25rem, 5cqw, 2.5rem); line-height: 1.25; text-wrap: balance; }
+@media not all and (pointer: coarse) { .start .touch { display: none; } }
+@media (pointer: coarse) { .start .keys { display: none; } }
 .start p, .problem p { margin: 0; max-width: 34em; color: var(--muted); font-size: clamp(0.8125rem, 2.2cqw, 1rem); text-wrap: pretty; }
 
 /* --- Buttons of the page --- */
@@ -91,11 +102,99 @@ main { grid-area: 1 / 1; display: grid; place-items: center; }
   white-space: nowrap;
 }
 .start button { min-height: 52px; padding-inline: 2rem; font-size: 1.125rem; font-weight: 600; }
-:is(.start, .problem) button:is(:hover, :focus-visible) { border-color: var(--text); background: var(--window-bottom); }
+:is(.start, .problem) button:is(:hover, :focus-visible) { border-color: var(--text); background: var(--lit); }
 :is(.start, .problem) button:active { background: #000; }
 
 /* At the top, where it covers no button of the settings and not the dialogue. */
-.notice { position: fixed; inset: env(safe-area-inset-top) 0 auto; margin: 0 auto; width: fit-content; max-width: 100%; padding: 0.5rem 1rem; background: #000d; font-weight: 600; text-align: center; }
+.notice { position: fixed; inset: var(--in-top) 0 auto; margin: 0 auto; width: fit-content; max-width: 100%; padding: 0.5rem 1rem; background: #000d; font-weight: 600; text-align: center; }
 .notice:empty { display: none; }
+
+/* --- Phones and tablets --- */
+.beside { display: none; }
+
+@media (pointer: coarse) {
+  :root { --lit: var(--window-top); } /* a tapped control counts as hovered, and only its frame shows it */
+  html, body { overscroll-behavior: none; } /* a swipe down opens the pause menu and does not reload the page */
+  main { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  .menu input[type="text"] { -webkit-user-select: text; user-select: text; }
+  .menu select { font-size: 16px; } /* below that an iPhone zooms in on it */
+
+  /* The picture is 4:3 and a phone is wider, so the two buttons have a place of their own beside it. */
+  main:has(> .beside:not([hidden])) {
+    --column: calc(76px + var(--in-right));
+    grid-template-columns: minmax(var(--in-left), 1fr) auto minmax(var(--column), 1fr);
+  }
+  main:has(> .beside:not([hidden])) > .screen { grid-area: 1 / 2; width: min(var(--w) - var(--in-left) - var(--column), var(--h) * 4 / 3); }
+  .beside {
+    grid-area: 1 / 3;
+    align-self: stretch;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    padding: calc(12px + var(--in-top)) var(--in-right) calc(12px + var(--in-bottom)) 0;
+    pointer-events: none; /* a tap between them goes on with the story */
+  }
+  .beside button {
+    pointer-events: auto;
+    width: 64px;
+    min-height: 56px;
+    padding: 0 2px;
+    border: 2px solid var(--steel);
+    border-radius: var(--radius);
+    background: var(--window-top);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .beside button:is(:active, :focus-visible) { border-color: var(--text); }
+  .beside button[aria-pressed="true"] { border-color: var(--text); background: var(--text); color: var(--window-top); }
+  #out { grid-row: 1; }
+  #skip { grid-row: 3; }
+}
+
+/* Upright, a tablet has room below the picture. So does a phone while its keyboard is up: it comes upright, and the game with it. */
+@media (pointer: coarse) and (orientation: portrait) {
+  html:not(.landscape) main:has(> .beside:not([hidden])),
+  html:has(.menu input[type="text"]:focus) main:has(> .beside:not([hidden])) {
+    grid-template: auto auto / minmax(0, 1fr);
+    align-content: center;
+  }
+  html:has(.menu input[type="text"]:focus) main:has(> .beside:not([hidden])) { align-content: start; padding-top: var(--in-top); }
+  html:not(.landscape) main > .beside:not([hidden]),
+  html:has(.menu input[type="text"]:focus) main > .beside:not([hidden]) {
+    grid-area: 2 / 1;
+    grid-template: auto / auto auto;
+    justify-content: space-between;
+    width: 100%;
+    padding: 12px;
+  }
+  html:not(.landscape) main:has(> .beside:not([hidden])) > .screen,
+  html:has(.menu input[type="text"]:focus) main:has(> .beside:not([hidden])) > .screen { grid-area: 1 / 1; width: min(var(--w), var(--h) * 4 / 3); }
+  html:not(.landscape) #skip, html:has(.menu input[type="text"]:focus) #skip { grid-area: 1 / 2; }
+
+  /* A phone held upright whose screen did not turn: the game lies on its side, its top at the right edge. */
+  html.landscape:not(:has(.menu input[type="text"]:focus)) {
+    --turned: 1;
+    --w: 100dvh;
+    --h: 100vw;
+    --in-top: env(safe-area-inset-right, 0px);
+    --in-right: env(safe-area-inset-bottom, 0px);
+    --in-bottom: env(safe-area-inset-left, 0px);
+    --in-left: env(safe-area-inset-top, 0px);
+  }
+  html.landscape:not(:has(.menu input[type="text"]:focus)) body {
+    position: fixed;
+    top: 0;
+    left: 100%;
+    width: var(--w);
+    height: var(--h);
+    transform: rotate(90deg);
+    transform-origin: 0 0;
+  }
+}
+
+/* A keyboard takes the lower half of a screen on its side. The windows with a text field begin a little below a quarter of the stage. */
+@media (pointer: coarse) and (orientation: landscape) {
+  html:has(.menu input[type="text"]:focus) .screen { transform: translateY(-27%); }
+}
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

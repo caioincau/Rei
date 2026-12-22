@@ -4,6 +4,7 @@ import { nameRows } from './i18n.js';
 import { ask, DIM, drawDialog, GREEN, inside, OK, plate, question, range, YELLOW } from './parts.js';
 import { reduceMotion, STAGE } from './pen.js';
 import { doing } from './quiz.js';
+import { coarse } from './touch.js';
 
 const AMBER = '#ffb52e';
 const RED = '#ff4b2b';
@@ -113,7 +114,8 @@ const quizmembers = {
       buttons: [
         ...Object.keys(data.quiz.members).map((who, i) => ({
           id: who, who, label: nameOf(texts, who), x: 24 + 132 * (i % 4), y: 84 + 162 * Math.floor(i / 4), w: 126, h: 156,
-          disabled: !screen.allowed.includes(who) || screen.team.includes(who), act: () => { screen.team.push(who); engine.answer(who); },
+          disabled: !screen.allowed.includes(who) || screen.team.includes(who), look: screen.allowed.includes(who),
+          act: () => { screen.team.push(who); engine.answer(who); },
         })),
         back(texts, () => {
           if (screen.team.length) screen.team.pop();
@@ -128,7 +130,7 @@ const quizmembers = {
     digits(pen);
     pen.fill('#000', 0, 14, 800, 58, 0.85);
     pen.text(texts.text('ui:quiz.members'), 24, 14, 270, 58, { size: 28, align: 'left', colour: AMBER, weight: 700 });
-    pen.text(texts.text('ui:quiz.help.members'), 306, 16, 474, 54, { size: 18, rows: 2, line: 25, align: 'left' });
+    pen.text(texts.text(coarse.matches ? 'ui:page.look' : 'ui:quiz.help.members'), 306, 16, 474, 54, { size: 18, rows: 2, line: 25, align: 'left' });
     const { buttons } = quizmembers.layout(screen, game);
     for (const button of buttons) {
       const { id, who, x, y, w, h, label } = button;

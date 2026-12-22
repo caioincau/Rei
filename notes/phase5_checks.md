@@ -69,7 +69,38 @@ Measured in Chrome with the English game, text compressed as Cloudflare sends it
 | Title menu, nothing moving: processor, all of Chrome (100 % is one core) | 27 % | 12 % |
 | Flowchart, nothing moving | 41 % | 18 % |
 
+Three more on the same day:
+- **Early requests:** `index.html` names the code and data the page starts with, so a browser asks for all of it at once. `check_dist.py` compares the list with the code. The `<link>`s of the data have no `crossorigin`, and `json()` in `assets.js` asks with `no-cors`: in WebKit any other pair loads the files twice. Cloudflare Pages also turns such plain `<link>`s into Early Hints.
+- **Story behind the page:** the scripts of the story come after the start button, like its words. The title menu waits for both where they are needed.
+- **First scene:** while the title menu is open, the files of both girls' first scenes come at low priority, about 2 MB.
+
+Measured over HTTP/2 with compressed text, before and after these three:
+
+| | Before | After |
+|---|---|---|
+| 1.6 Mbit/s: start button, first visit | 4.0 s | 2.5 s |
+| 1.6 Mbit/s: start button, later visits | 1.5 s | 1.0 s |
+| 10 Mbit/s, slow processor: start button, first visit | 0.9 s | 0.4 s |
+| 10 Mbit/s, slow processor: start button, later visits | 0.9 s | 0.3 s |
+| 1.6 Mbit/s: first line of a new game after 5 s on the title menu | 0.43 s | 0.06 s |
+| 1.6 Mbit/s: "Loading" shows | 0.9 s | 1.1 s |
+
+**Cache rules** (`web/_headers`): pictures, sound and films a year, the icon a day. The page, code and data have no rule, so the browser checks them each visit, as in the other Eva games. Read back from Cloudflare's local server (`wrangler pages dev`): all 7 rules are valid.
+
+## Touch on phones (2026-12-22)
+`check_page.mjs` has two walks that play with a finger: `touch` on a phone on its side (844×390) and `upright` (390×844). In Chrome every touch is a real one from the browser. In WebKit the taps are real, and holds and swipes are told to the page. They check:
+- Start fills the screen, and where the screen does not turn, the game lies on its side
+- no element is coloured by a tap
+- a button lights up under the finger, does nothing when the finger leaves it, and is pressed by a slow tap too
+- a slider follows the finger over its whole length
+- tap, hold, swipes, the two buttons beside the picture, and the first and second tap on a scene
+- the keyboard waits for a tap on the name field, and the field then lies in the upper half
+
+With the word `phone` the other 21 walks run on a touch screen as well. They passed in Chrome (English, 844×390) and WebKit (Japanese, 667×375; English, 844×390), and with a mouse in Chrome (Japanese, 800×600). Looked at besides: a notch (47 pixels at the side) and a 640×360 phone.
+
+On the same build, touch and the faster start together: `check_network.mjs` 8 of 8, `check_movies.mjs` 187 of 187 movies in Chrome and in WebKit, with the opening's sound after a tap on Start, and `photo_battles.mjs` 302 runs without a fault. All three now really wait for the story before they jump into a scene. Before, Playwright took the promise of an `async` test for a yes.
+
 ## Not checked
 - By ear: levels are measured, but nobody has listened
-- Safari on an iPhone: Xcode is not set up on this computer. WebKit, its engine, passes
+- A real phone: its keyboard, and the turn to landscape on Android, which a browser on a computer refuses. WebKit, the engine of Safari on an iPhone, passes
 - The login and the real addresses, because Cloudflare waits

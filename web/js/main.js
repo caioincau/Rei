@@ -12,16 +12,19 @@ import { quiz } from './quiz.js';
 import { pictures, SCREENS } from './screens.js';
 import { Sound } from './sound.js';
 import { Store } from './store.js';
+import { coarse, gestures, landscape, phone } from './touch.js';
 import { BASE, Stage } from './ui.js';
 
 const FRAME = 1000 / 60;
 const SHOW_LOADING = 20; // frames without the files a scene waits for
 const HURRY = 6; // frames of the story in one, while the player skips text
 const HOLD = 250; // ms until a held Ctrl skips text: it also begins most of the browser's own shortcuts
-const SCRIPTS = ['rei', 'asuka', 'title', 'battle', 'extra'];
-const TABLES = ['rules', 'items', 'endings', 'album', 'flowchart', 'mentalcare', 'talk', 'battle', 'replays'];
+// index.html names what the page starts with too, so that all of it is asked for at once. tools/check_dist.py compares them.
+const TABLES = ['rules', 'items', 'endings', 'album', 'flowchart', 'mentalcare', 'talk', 'battle', 'replays', 'quiz'];
+const SCRIPTS = ['rei', 'asuka', 'battle', 'extra']; // of the story. They come behind the page: the title has its own
 const $ = (id) => document.getElementById(id);
 
+const data = { scripts: {} };
 let store;
 let assets;
 let sound;
@@ -34,8 +37,10 @@ let lastInput = 0;
 let waited = 0;
 let drawnOver; // what was lit up in the last drawing
 let holding = 0; // the timer of a held Ctrl
+let untilMenu = false; // text is skipped until a menu opens: the button for it was tapped
+let beside = ''; // what the buttons beside the picture show
 let line = null; // the last one on the stage, for screen readers
-let speechless = false; // the words of the story did not come
+let storyless = false; // the story did not come
 
 // --- Language -------------------------------------------------------------
 
@@ -48,14 +53,20 @@ function showPage() {
 
 const parts = ({ script }) => (script === 'ds' ? ['ui', 'ds', 'story', 'quiz'] : ['ui', 'story', 'quiz']);
 
-/** The words of the story, behind the page. When they fail, the player only hears of it once the game waits for them. */
-async function fetchWords() {
-  speechless = false;
+async function fetchScripts() {
+  if (data.scripts.rei) return;
+  const [rei, asuka, battle, extra] = await Promise.all(SCRIPTS.map((name) => json(`data/scripts_${name}.json`, { priority: 'low' })));
+  Object.assign(data.scripts, { rei: { ...rei, ...extra }, asuka: { ...asuka, ...extra }, battle });
+}
+
+/** The story, its scripts and its words, behind the page. When it fails, the player only hears of it once the game waits for it. */
+async function fetchStory() {
+  storyless = false;
   try {
-    await texts.need(...parts(store.options));
+    await Promise.all([fetchScripts(), texts.need(...parts(store.options))]);
   } catch (error) {
     console.error(error);
-    speechless = true;
+    storyless = true;
   }
 }
 
@@ -119,13 +130,16 @@ function importSaves(done) {
   input.click();
 }
 
-/** Full screen, for the settings. An iPhone does not have it. A browser only allows it during a click or a key press. */
+/** Full screen, for the settings and for a phone. An iPhone does not have it. A browser only allows it during a click, a tap or a key press. */
 const fullscreen = document.fullscreenEnabled ? {
+  keep: false, // a phone leaves it by itself for another app or the back gesture. The next touch brings it back, unless the player turned it off
   get on() { return Boolean(document.fullscreenElement); },
   async set(on) {
+    this.keep = on && phone;
     if (on === this.on) return;
     try {
-      await (on ? document.documentElement.requestFullscreen() : document.exitFullscreen());
+      await (on ? document.documentElement.requestFullscreen({ navigationUI: 'hide' }) : document.exitFullscreen());
+      if (this.keep) await screen.orientation?.lock?.('landscape').catch(() => {}); // where that is refused, style.css turns the game
       // Otherwise Esc leaves full screen and never reaches the game. Held down, it still does. Only Chrome and Edge have this.
       if (on) await navigator.keyboard?.lock?.(['Escape']);
     } catch (error) {
@@ -137,19 +151,16 @@ const fullscreen = document.fullscreenEnabled ? {
 // --- Starting -------------------------------------------------------------------
 
 async function prepare() {
-  const found = await Promise.all([
-    json('assets/manifest.json'),
-    ...SCRIPTS.map((name) => json(`data/scripts_${name}.json`)),
-    ...[...TABLES, 'quiz'].map((name) => json(`data/${name}.json`)),
-  ]);
-  const [manifest, rei, asuka, title, test, extra, ...tables] = found;
-  const data = {
-    scripts: { rei: { ...rei, ...extra }, asuka: { ...asuka, ...extra }, title, battle: test },
-    ...Object.fromEntries([...TABLES, 'quiz'].map((name, i) => [name, tables[i]])),
-  };
   store = new Store(data, () => localStorage);
-  const languages = await texts.start(store.options.language);
-  fetchWords();
+  const [languages, manifest, title, ...tables] = await Promise.all([
+    texts.start(store.options.language),
+    json('assets/manifest.json'),
+    json('data/scripts_title.json'),
+    ...TABLES.map((name) => json(`data/${name}.json`)),
+  ]);
+  data.scripts.title = title;
+  TABLES.forEach((name, i) => { data[name] = tables[i]; });
+  fetchStory();
 
   sound = new Sound((id) => assets.get(id));
   assets = new Assets(manifest, {
@@ -191,6 +202,7 @@ async function prepare() {
 function begin() {
   sound.context.resume();
   $('start').hidden = true;
+  $('beside').hidden = false;
   notice();
   engine.start('title', 'main');
   running = true;
@@ -205,7 +217,7 @@ function stop(error) {
   running = false;
   engine.close();
   controls.sync(null);
-  $('loading').hidden = $('next').hidden = true;
+  $('loading').hidden = $('next').hidden = $('beside').hidden = true;
   $('start').hidden = false;
   notice('ui:page.stopped');
   $('begin').focus();
@@ -249,9 +261,26 @@ function show() {
     next.hidden = Boolean(screen);
     if (!screen) next.focus({ preventScroll: true, focusVisible: false });
   }
+  if (screen && untilMenu) skip(false);
+  showBeside(screen);
   $('loading').hidden = waited < SHOW_LOADING;
-  if (speechless && engine.view.loading) $('problem').hidden = false;
+  if (storyless && engine.view.loading) $('problem').hidden = false;
   else if (!assets.failed) $('problem').hidden = true;
+}
+
+/** The buttons for a finger: one does what Escape does, the other skips text. */
+function showBeside(screen) {
+  const { way } = controls;
+  const [out, pass] = [$('out'), $('skip')];
+  const id = way === 'back' ? 'ui:page.back' : 'ui:page.menu';
+  const now = [id, !way && !engine.pausable, Boolean(screen) || !engine.pausable, engine.hurry, texts.language().id].join();
+  if (now === beside) return;
+  beside = now;
+  out.dataset.text = id;
+  out.textContent = texts.text(id);
+  out.hidden = !way && !engine.pausable;
+  pass.hidden = Boolean(screen) || !engine.pausable;
+  pass.setAttribute('aria-pressed', String(engine.hurry));
 }
 
 // --- Input ----------------------------------------------------------------------------
@@ -259,12 +288,35 @@ function show() {
 const touched = () => { if (engine) lastInput = engine.frame; };
 for (const type of ['pointerdown', 'pointermove', 'keydown']) addEventListener(type, touched, { passive: true });
 
-$('next').addEventListener('click', () => engine.press());
-$('begin').addEventListener('click', begin);
+/** Go on with the story, or stop skipping it. */
+function press() {
+  if (untilMenu) skip(false);
+  else engine.press();
+}
+
+$('next').addEventListener('click', press);
+$('begin').addEventListener('click', () => {
+  if (phone) {
+    landscape();
+    fullscreen?.set(true);
+  }
+  begin();
+});
+$('out').addEventListener('click', () => back());
+$('skip').addEventListener('click', () => skip(!engine.hurry, true));
+/** A tap that hit no button. */
+function tapped(event) {
+  if (!running) return;
+  if (engine.screen) controls.beside(event);
+  else press();
+}
+$('main').addEventListener('click', (event) => { // the black beside the picture, where the thumbs are
+  if (coarse.matches && event.target === $('main')) tapped(event);
+});
 $('retry').addEventListener('click', () => {
   $('problem').hidden = true;
   assets.retry();
-  if (speechless) fetchWords();
+  if (storyless) fetchStory();
 });
 
 addEventListener('keydown', (event) => {
@@ -294,25 +346,61 @@ $('screen').addEventListener('contextmenu', (event) => {
 
 /** Esc and a right click: back out of the menu that is open, or else pause the story. */
 function back() {
-  if (controls.cancel()) return true;
+  return controls.cancel() || pause();
+}
+
+function pause() {
   if (!$('problem').hidden || !engine.pause()) return false;
   sound.play('menu', EFFECT.decide);
   return true;
 }
+
+const SWIPES = {
+  down: () => controls.menu() || pause(),
+  left: () => controls.turn(1),
+  right: () => controls.turn(-1),
+};
+gestures($('main'), {
+  touch: (event) => { if (running) controls.touch(event); },
+  swipe: (way) => running && Boolean(SWIPES[way]?.()),
+  /** In the story it skips text until the finger lifts. In a menu it goes back, unless the finger is on a button. */
+  hold({ target }) {
+    if (!running || $('beside').contains(target)) return false;
+    if (engine.screen) return !controls.touched && back();
+    if (!engine.pausable) return false;
+    skip(true);
+    return () => skip(false);
+  },
+  slow(event) {
+    const button = event.target.closest('button');
+    if (button) button.click();
+    else tapped(event);
+  },
+});
+addEventListener('pointerup', ({ pointerType }) => { // the first moment of a touch at which a browser allows these
+  if (!running || pointerType !== 'touch') return;
+  if (fullscreen?.keep && !fullscreen.on) fullscreen.set(true);
+  if (sound.context.state !== 'running') sound.context.resume(); // a phone call stops it
+}, true);
 
 function tell() {
   $('line').lang = line.language;
   $('line').textContent = line.text;
 }
 
+/** Skip text from now on, or no longer. `once`: only until a menu opens. */
+function skip(on, once = false) {
+  untilMenu = on && once;
+  if (!engine || engine.hurry === on) return;
+  engine.hurry = on;
+  if (!on && line) tell();
+}
+
 /** Skip text while Ctrl is held. It has to be held in a scene: in a menu it may be a Mac's way to click right. */
 function hurry(on) {
   clearTimeout(holding);
-  if (on) holding = setTimeout(() => { engine.hurry = !engine.screen; }, HOLD);
-  else if (engine?.hurry) {
-    engine.hurry = false;
-    if (line) tell();
-  }
+  if (on) holding = setTimeout(() => skip(!engine.screen), HOLD);
+  else skip(false);
 }
 addEventListener('keydown', ({ key, repeat }) => { if (running && !(key === 'Control' && repeat)) hurry(key === 'Control'); }, true);
 addEventListener('keyup', ({ key }) => { if (key === 'Control') hurry(false); }, true);
