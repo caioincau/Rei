@@ -6,7 +6,7 @@ You are a second lieutenant at NERV, put in charge of Rei Ayanami or Asuka Langl
 
 Everything can be read in English or Japanese. The voices are Japanese. The game opens in Japanese if that is your device's language and in English otherwise, and you can change it on the title screen.
 
-[What comes from which version](#what-comes-from-which-version) · [Apps](#apps) · [Controls](#controls) · [Saving](#saving) · [What is in this repository](#what-is-in-this-repository) · [Build it](#build-it) · [Translate it](#translate-it)
+**[Play in your browser](https://rei.ayanami.date/)** · [What comes from which version](#what-comes-from-which-version) · [Apps](#apps) · [Controls](#controls) · [Saving](#saving) · [What is in this repository](#what-is-in-this-repository) · [Build it](#build-it) · [Translate it](#translate-it)
 
 ## What comes from which version
 
@@ -24,13 +24,11 @@ New in this edition are a flowchart of the story, a music player and a video gal
 
 The apps hold the whole game and play without a connection. They say when a new version is out, and the Windows app installs it by itself.
 
-| System | File | Needs |
+| System | Download | Needs |
 |---|---|---|
-| Windows | `AyanamiRaisingProject-Setup.exe`, about 495 MB | Windows 10 or later |
-| Mac | `AyanamiRaisingProject.dmg`, about 505 MB | Apple silicon, macOS 13 or later |
-| Android | `AyanamiRaisingProject.apk`, about 395 MB | Android 8 or later |
-
-They are published under [Releases](https://github.com/waifwu/Rei/releases). **There is no release yet.**
+| Windows | [AyanamiRaisingProject-Setup.exe](https://github.com/waifwu/Rei/releases/latest/download/AyanamiRaisingProject-Setup.exe), about 495 MB | Windows 10 or later |
+| Mac | [AyanamiRaisingProject.dmg](https://github.com/waifwu/Rei/releases/latest/download/AyanamiRaisingProject.dmg), about 505 MB | Apple silicon, macOS 13 or later |
+| Android | [AyanamiRaisingProject.apk](https://github.com/waifwu/Rei/releases/latest/download/AyanamiRaisingProject.apk), about 395 MB | Android 8 or later |
 
 The desktop apps are not signed with a publisher's certificate. On Windows, choose **More info**, then **Run anyway**. On a Mac, try to open the app, close the warning, then choose **Open Anyway** in **System Settings** under **Privacy & Security**.
 

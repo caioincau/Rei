@@ -1,27 +1,27 @@
 # How long a browser keeps each file before it asks Cloudflare Pages again. Pages reads this file and does not serve it.
 # No rule here is for the page, the style, the code (js/), the data (data/) or the list of files (assets/manifest.json): they
 # change together, and an old one beside a new one can stop the game. Pages' own default has the browser check them each visit.
-# `private`: only the player's browser keeps the files, because the site is meant to be behind a login.
+# `public`: Cloudflare may keep them too, close to the player. The site has no login.
 /*
   X-Robots-Tag: noindex, nofollow
   X-Content-Type-Options: nosniff
 
 # The icon has the same name after a change: a day.
 /favicon.ico
-  Cache-Control: private, max-age=86400
+  Cache-Control: public, max-age=86400
 
 # Pictures, sound and films. A file that changes gets another name, so these are kept for a year.
 /assets/img/*
-  Cache-Control: private, max-age=31536000, immutable
+  Cache-Control: public, max-age=31536000, immutable
 
 /assets/voice/*
-  Cache-Control: private, max-age=31536000, immutable
+  Cache-Control: public, max-age=31536000, immutable
 
 /assets/se/*
-  Cache-Control: private, max-age=31536000, immutable
+  Cache-Control: public, max-age=31536000, immutable
 
 /assets/bgm/*
-  Cache-Control: private, max-age=31536000, immutable
+  Cache-Control: public, max-age=31536000, immutable
 
 /assets/video/*
-  Cache-Control: private, max-age=31536000, immutable
+  Cache-Control: public, max-age=31536000, immutable
