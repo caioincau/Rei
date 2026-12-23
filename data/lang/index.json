@@ -34,7 +34,7 @@
         "quiz"
       ],
       "font": "\"Helvetica Neue\", Arial, \"Noto Sans\"",
-      "complete": false,
+      "complete": true,
       "rest": "en"
     }
   ]

@@ -12,6 +12,9 @@ Natural, lively Spanish that says what the Japanese says. The English is there t
 - **Jokes and puns** may use one that Spanish already has for the same thing. Keep the relevant Japanese word in the dialogue when the joke depends on its sound.
 - Read it aloud. Each speaker keeps a voice of their own.
 
+## Coverage
+The Spanish script includes the full story and the DS variants. Preserve the meaning and tone of each Japanese line, including adult themes and blunt language. Keep a page blank only when the Japanese page is blank.
+
 ## Tú and usted
 Japanese shows politeness in the verb, Spanish in this. Keep it the same through a scene.
 

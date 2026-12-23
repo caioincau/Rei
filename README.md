@@ -4,7 +4,7 @@ An unofficial fan edition of *Neon Genesis Evangelion: Ayanami Raising Project w
 
 You are a second lieutenant at NERV, put in charge of Rei Ayanami or Asuka Langley Soryu. You plan her week, spend your Sundays with her, and see who she becomes.
 
-The game can be read in English, Japanese or Spanish; in Spanish, about one line in ten of the story stays in English. The voices are Japanese. The game opens in your device's language if it is one of these and in English otherwise, and you can change it on the title screen.
+The game can be read in English, Japanese or Spanish. The voices are Japanese. The game opens in your device's language if it is one of these and in English otherwise, and you can change it on the title screen.
 
 **[Play in your browser](https://rei.ayanami.date/)** · [What comes from which version](#what-comes-from-which-version) · [Apps](#apps) · [Controls](#controls) · [Saving](#saving) · [What is in this repository](#what-is-in-this-repository) · [Build it](#build-it) · [Translate it](#translate-it)
 
