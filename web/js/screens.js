@@ -4,7 +4,7 @@
 // A button is { id, label, x, y, w, h, act }, and may have: cancel (a way back; Escape does it too), escape (Escape
 // does it too, but it is no way back), disabled, pressed (an option that is on), start (where the keyboard begins),
 // quiet (its act makes its own sound), turn (1 for the next page and -1 for the one before: a swipe does it too), look
-// (what lights up says more about it, so the first tap of a finger only shows that).
+// (what lights up says more about it, so the first tap of a finger only shows that), unseen (it is not drawn).
 // A field is a real control over the picture: { id, type, label, x, y, w, h, value, change }, and may have start.
 // A slider (range) goes from 0 to 1 by its `step` and is drawn like a button; `said` is its value in words.
 
@@ -44,26 +44,28 @@ const REI_ROOM = [
 /** Asuka's room and the frames of what she can put in it, on the PS2's screen. */
 const ASUKA_ROOM = { picture: 'h002', things: 'a_rm_obj', places: [[3, 445, 134], [4, 407, 212], [5, 79, 75], [6, 81, 176]] };
 
-function furniture({ girl, room }) {
-  if (girl !== 'rei') return [];
-  return REI_ROOM.flatMap(({ picture, slot, items, any, x, y }) => {
-    const name = picture ?? (items ? items[room[slot]] : room[slot] && any);
-    return name ? [{ name, x, y }] : [];
-  });
-}
+/** The picture in each place of Rei's room, or nothing where she has none. */
+const furniture = ({ room }) => REI_ROOM.map(({ picture, slot, items, any }) => picture ?? (items ? items[room[slot]] : room[slot] && any));
 
-const roomPictures = (state) => (state.girl === 'rei' ? furniture(state).map(({ name }) => name) : [ASUKA_ROOM.picture, ASUKA_ROOM.things]);
+const roomPictures = (state) => (state.girl === 'rei' ? furniture(state).filter(Boolean) : [ASUKA_ROOM.picture, ASUKA_ROOM.things]);
 
-export function drawRoom(pen, state, alpha) {
-  if (state.girl === 'rei') {
+/** Her room, { girl, room }. Where `next` has something else in it, that fades in as `mix` goes from 0 to 1, and the rest stays. */
+export function drawRoom(pen, shown, alpha, next = shown, mix = 0) {
+  if (shown.girl === 'rei') {
     // Drawn in one go, so that a half shown room does not show what is behind its furniture.
-    for (const { name, x, y } of furniture(state)) pen.picture(name, x, y);
+    const [before, after] = [furniture(shown), furniture(next)];
+    REI_ROOM.forEach(({ x, y }, i) => {
+      const [old, now] = [before[i], after[i]];
+      if (old) pen.picture(old, x, y, { alpha: now ? 1 : 1 - mix });
+      if (now && now !== old) pen.picture(now, x, y, { alpha: mix });
+    });
     if (alpha < 1) pen.fill('#000', 0, 0, STAGE.width, STAGE.height, 1 - alpha);
     return;
   }
   pen.picture(ASUKA_ROOM.picture, 0, 0, { w: STAGE.width, h: STAGE.height, alpha });
   ASUKA_ROOM.places.forEach(([slot, x, y], frame) => {
-    if (state.room[slot]) pen.sprite(ASUKA_ROOM.things, frame, x * SX, y * SY, { alpha });
+    const [old, now] = [shown.room[slot], next.room[slot]];
+    if (old || now) pen.sprite(ASUKA_ROOM.things, frame, x * SX, y * SY, { alpha: alpha * (old && now ? 1 : now ? mix : 1 - mix) });
   });
 }
 
@@ -128,7 +130,8 @@ const commands = {
 
 // --- Pause ------------------------------------------------------------------------
 
-const PAUSE = { x: 230, y: 90, w: 340, head: 84, row: 72 };
+const PAUSE = { x: 230, w: 340, head: 84, row: 72, foot: 24 };
+const pauseHeight = (rows) => PAUSE.head + PAUSE.row * rows + PAUSE.foot;
 
 /** Over the story, wherever Escape has nothing to go back from. A scene the album plays goes back to the album. */
 const pause = {
@@ -137,28 +140,104 @@ const pause = {
     const leave = () => engine.answer('leave');
     const rows = [
       { id: 'resume', label: 'ui:pause.resume', cancel: true, start: true, act: () => engine.answer('resume') },
+      { id: 'log', label: 'ui:pause.log', act: () => engine.answer('log') },
+      { id: 'picture', label: 'ui:pause.picture', act: () => engine.answer('picture') },
       { id: 'option', label: 'ui:menu.option', act: () => engine.answer('options') },
       ...(screen.replaying ? [{ id: 'album', label: 'ui:pause.album', act: leave }] : [
         { id: 'load', label: 'ui:menu.load', act: () => engine.answer('load') },
         { id: 'title', label: 'ui:menu.title', act: () => ask(screen, texts.text('ui:pause.title.ask'), ...question(leave)) },
       ]),
     ];
+    const top = (STAGE.height - pauseHeight(rows.length)) / 2 + PAUSE.head;
     return {
       name: texts.text('ui:pause.heading'),
       buttons: rows.map((row, i) => ({
-        ...row, label: texts.text(row.label), x: PAUSE.x + 30, y: PAUSE.y + PAUSE.head + PAUSE.row * i, w: PAUSE.w - 60, h: PAUSE.row - 8,
+        ...row, label: texts.text(row.label), x: PAUSE.x + 30, y: top + PAUSE.row * i, w: PAUSE.w - 60, h: PAUSE.row - 8,
       })),
     };
   },
   draw(pen, screen, game) {
     const { name: heading, buttons } = pause.layout(screen, game);
-    const { x, y, w, head, row } = PAUSE;
+    const { x, w } = PAUSE;
+    const h = pauseHeight(buttons.length);
+    const y = (STAGE.height - h) / 2;
     pen.fill('#000', 0, 0, STAGE.width, STAGE.height, 0.45);
-    panel(pen, x, y, w, head + row * buttons.length + 24);
+    panel(pen, x, y, w, h);
     pen.text(heading, x + 30, y + 24, w - 60, 48, { size: 28, weight: 700, edge: '#000' });
     for (const button of buttons) plate(pen, game, button);
     drawDialog(pen, screen, game);
   },
+};
+
+// --- The text log -------------------------------------------------------------------
+
+const LOG = { x: 40, y: 24, w: 720, h: 552 };
+const LOG_KEY = { w: 150, h: coarse.matches ? 66 : 52 };
+const LOG_TEXT = { x: LOG.x + 34, y: LOG.y + 72, w: LOG.w - 68, h: LOG.h - 72 - LOG_KEY.h - 34 };
+const LOG_STYLE = { size: 18, rows: 7, line: 25, weight: 500 };
+const LOG_GAP = 13;
+
+/** The lines in pages. They are filled from the newest line back, so the page that opens is a full one. */
+function logPages(pen, lines) {
+  const pages = [[]];
+  let left = LOG_TEXT.h;
+  for (const { text, language } of [...lines].reverse()) {
+    const h = pen.typeset(text, { ...LOG_STYLE, w: LOG_TEXT.w, language }).lines.length * LOG_STYLE.line;
+    if (h > left) {
+      pages.unshift([]);
+      left = LOG_TEXT.h;
+    }
+    pages[0].unshift({ text, language, h });
+    left -= h + LOG_GAP;
+  }
+  return pages;
+}
+
+/** What was said so far, opened from the pause menu at its newest page. */
+const log = {
+  pictures: () => ['pc_frmslct', 'ui_mark'],
+  layout(screen, { engine, texts }) {
+    const { pages = [[]] } = screen; // the first drawing works them out
+    const last = pages.length - 1;
+    const page = screen.page ?? last;
+    const key = { ...LOG_KEY, y: LOG.y + LOG.h - LOG_KEY.h - 22 };
+    const turn = (by) => ({ ...key, turn: by, disabled: !pages[page + by], act: () => { screen.page = page + by; } });
+    return {
+      name: [texts.text('ui:pause.log'), ...pages[page].map(({ text }) => text)].join('\n'), // for screen readers
+      page, last,
+      buttons: [
+        { id: 'previous', label: texts.text('ui:page.previous'), x: LOG_TEXT.x, start: true, ...turn(-1) },
+        { id: 'next', label: texts.text('ui:page.next'), x: LOG_TEXT.x + 164, ...turn(1) },
+        { ...key, id: 'back', label: texts.text('ui:page.back'), x: LOG_TEXT.x + LOG_TEXT.w - key.w, cancel: true, act: () => engine.answer(null) },
+      ],
+    };
+  },
+  draw(pen, screen, game) {
+    screen.pages ??= logPages(pen, screen.lines);
+    const { page, last, buttons } = log.layout(screen, game);
+    const { x, y, w, h } = LOG;
+    pen.fill('#000', 0, 0, STAGE.width, STAGE.height, 0.45);
+    pen.fill('#000814', x + 4, y + 4, w - 8, h - 8);
+    panel(pen, x, y, w, h);
+    pen.text(game.texts.text('ui:pause.log'), LOG_TEXT.x, y + 20, LOG_TEXT.w, 40, { size: 26, weight: 700, edge: '#000' });
+    let top = LOG_TEXT.y;
+    for (const { text, language, h: height } of screen.pages[page]) {
+      pen.text(text, LOG_TEXT.x, top, LOG_TEXT.w, height, { ...LOG_STYLE, language, align: 'left', valign: 'top', colour: '#e4ecf7' });
+      top += height + LOG_GAP;
+    }
+    if (!screen.lines.length) pen.text(game.texts.text('ui:slot.empty'), LOG_TEXT.x, LOG_TEXT.y, LOG_TEXT.w, LOG_TEXT.h, { size: 18, colour: DIM });
+    if (last > 0) pen.text(`${page + 1} / ${last + 1}`, LOG_TEXT.x + 328, buttons[0].y, 160, buttons[0].h, { size: 18, colour: '#d5e2f7' });
+    for (const button of buttons) plate(pen, game, button);
+  },
+};
+
+/** The picture of the scene alone. Stage leaves out what lies over it, and a press anywhere leads back. */
+const picture = {
+  pictures: () => [],
+  layout: (screen, { engine, texts }) => ({
+    buttons: [{ id: 'back', label: texts.text('ui:page.back'), x: 0, y: 0, w: STAGE.width, h: STAGE.height, cancel: true, unseen: true, act: () => engine.answer(null) }],
+  }),
+  draw() {},
 };
 
 // --- Abilities --------------------------------------------------------------------
@@ -794,7 +873,7 @@ const options = {
 };
 
 export const SCREENS = {
-  commands, pause, status, change, schedule, town, items, choice, name, word, title, options, load: files('load'), save: files('save'), prize: files('prize'),
+  commands, pause, log, picture, status, change, schedule, town, items, choice, name, word, title, options, load: files('load'), save: files('save'), prize: files('prize'),
   ...albumScreens, ...chartScreens, ...musicScreens, ...quizScreens,
 };
 

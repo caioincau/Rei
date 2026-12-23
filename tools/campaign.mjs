@@ -73,6 +73,8 @@ export function setUp({ seed = 1, options = {}, storage = memory() } = {}) {
     stopAll() { playing.bgm = undefined; },
     time: () => 0,
     fade() {},
+    hold() {},
+    release() {},
   };
   const assets = { want: (ids) => ids.forEach(check), ready: check, get: (id) => (id in manifest ? manifest[id] : undefined), leave() {} };
   const engine = new Engine(data, {

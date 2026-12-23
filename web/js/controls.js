@@ -299,7 +299,7 @@ export class Controls {
     }
     const direction = ARROWS[key];
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-    if (field && !field.type && this.#game.over === null && (direction || key === 'Enter' || key === ' ')) {
+    if (field && !field.type && !field.unseen && this.#game.over === null && (direction || key === 'Enter' || key === ' ')) {
       // Nothing is lit up yet: the first key only shows where the keyboard is, and presses nothing unseen.
       event.preventDefault();
       if (event.repeat) return; // still held from the story

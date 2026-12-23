@@ -355,6 +355,56 @@ const tests = {
     assert.deepEqual([shades(engine.op18(40, 0), 0).at(-1), shades(engine.op17(40), 1).at(-1)], [1, 0]);
   },
 
+  'what is put in her room fades in once, and a room that stays as it is does not fade'() {
+    for (const [girl, world, item] of [['rei', 'aya', 90], ['rei', 'aya', 92], ['asuka', 'asuka', 90]]) {
+      const set = setUp();
+      const { engine } = set;
+      engine.state = Object.assign(engine.newState(girl), { items: [item] });
+      engine.start(world, 'room_init');
+      press(set, 'goods');
+      run(set, () => engine.screen?.kind === 'items', { limit: 5 });
+      const list = engine.screen;
+      press(set, `item${item}`);
+      const fades = new Set(); // each has a room of its own to go to
+      run(set, () => {
+        const { room, nextRoom } = engine.view;
+        if (nextRoom) {
+          assert.notDeepEqual(nextRoom, room, 'the room fades into itself');
+          fades.add(nextRoom);
+        }
+        return engine.screen?.kind === 'items' && engine.screen !== list;
+      }, { limit: 5 });
+      assert.equal(fades.size, 1, `${girl} ${item}`);
+      assert.deepEqual(engine.view.room.room, engine.state.room);
+      assert.ok(engine.state.room.includes(item));
+    }
+  },
+
+  'the text log has the lines of this game, the newest last, and is empty in another one'() {
+    const { engine, lines, store, game } = scene('rei', 'scr_ea003', { menu: true });
+    assert.ok(lines.length > 5);
+    assert.equal(engine.log.length, lines.length);
+    assert.equal(engine.log.at(-1).text, engine.view.window.text);
+    const set = { engine, store, game };
+    engine.replaying = false;
+    store.save(0, engine.state);
+    assert.ok(engine.pause());
+    engine.tick(); // now the pause menu is there
+    press(set, 'log', 'back', 'picture', 'back', 'load', 'slot0', 'dialog0');
+    assert.deepEqual(engine.log, []);
+  },
+
+  'the text log does not grow without end: it keeps the last 200 pages'() {
+    const { engine } = setUp();
+    engine.state = engine.newState('rei');
+    const said = [];
+    engine.onLine = (page) => { said.push(page); };
+    const ids = Object.values(data.scripts.rei).flat().filter(([opcode]) => opcode === 0x0a).map(([, id]) => id).slice(0, 700);
+    for (const id of ids) for (const _ of engine.op0a(id)) engine.press();
+    assert.ok(said.length >= 700);
+    assert.deepEqual(engine.log.map(({ text }) => text), said.slice(-200));
+  },
+
   'the text window closes after a change of her stats, also when there is none'() {
     for (const changes of [{}, { 0: 5 }]) {
       const set = setUp();

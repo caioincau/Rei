@@ -216,6 +216,8 @@
 "ui:option.group.saves":"セーブデータ",
 "ui:pause.heading":"Pause",
 "ui:pause.resume":"Return",
+"ui:pause.log":"Text Log",
+"ui:pause.picture":"Show Picture",
 "ui:pause.album":"Album",
 "ui:pause.title.ask":"タイトルに戻ります。\nセーブしていない内容は失われます。\nよろしいですか？",
 "ui:quiz.level":"LEVEL {level}",

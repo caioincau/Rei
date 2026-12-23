@@ -60,7 +60,7 @@ export class Stage {
     this.ctx.forget();
   }
 
-  draw({ view, frame, state }) {
+  draw({ view, frame }) {
     const { ctx, pen, scale } = this;
     ctx.begin();
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -71,8 +71,12 @@ export class Stage {
 
     const objects = [...view.objects.values()].sort((a, b) => a.z - b.z);
     const background = () => {
-      this.#background(view.background, view.backgroundAlpha, state);
-      this.#background(view.nextBackground, view.mix, state);
+      if (view.background && view.backgroundAlpha === 1 && view.nextRoom && view.room?.girl === view.nextRoom.girl) {
+        drawRoom(pen, view.room, 1, view.nextRoom, view.mix); // the same room, perhaps with something new in it
+        return;
+      }
+      this.#background(view.background, view.backgroundAlpha, view.room);
+      this.#background(view.nextBackground, view.mix, view.nextRoom);
     };
     if (view.behind) background();
     if (view.girl) this.#girl(view.girl, view.girlAlpha);
@@ -84,18 +88,21 @@ export class Stage {
     }
     if (!view.behind) background();
     for (const [slot, panel] of view.status) this.#status(slot, panel, frame);
-    if (view.calendar) this.#calendar(view.calendar);
-    this.#menus(view, frame, true);
+    const open = (wanted) => view.screens.some(({ kind }) => kind === wanted);
+    const bare = open('picture'); // the player wants to see the picture without what lies over it
+    if (view.calendar && !bare) this.#calendar(view.calendar);
+    if (!bare) this.#menus(view, frame, true);
     if (view.event) this.#event(view.event);
-    if (view.item !== null) this.#item(view.item);
+    if (view.item !== null && !bare) this.#item(view.item);
     if (view.movie) this.#movie(view.movie);
-    for (const face of view.faces.values()) this.#face(face, frame);
+    if (!bare) for (const face of view.faces.values()) this.#face(face, frame);
     const { window, tone } = view;
-    const told = view.screens.some(({ kind }) => kind === 'change'); // how her abilities changed is also told in the dark
-    if (window.open && !told) this.#window(window, frame);
+    const told = open('change'); // how her abilities changed is also told in the dark
+    const text = window.open && !bare;
+    if (text && !told) this.#window(window, frame);
     if (tone.alpha > 0) pen.fill(tone.colour === 1 ? '#fff' : '#000', 0, 0, STAGE.width, STAGE.height, tone.alpha);
-    if (window.open && told) this.#window(window, frame);
-    this.#menus(view, frame, false);
+    if (text && told) this.#window(window, frame);
+    if (!bare) this.#menus(view, frame, false);
     ctx.end();
   }
 
@@ -108,9 +115,9 @@ export class Stage {
     }
   }
 
-  #background(name, alpha, state) {
+  #background(name, alpha, room) {
     if (!name || alpha <= 0) return;
-    if (name === 'ROOM') drawRoom(this.pen, state, alpha);
+    if (name === 'ROOM') drawRoom(this.pen, room, alpha);
     else this.pen.picture(name, 0, 0, { w: STAGE.width, h: STAGE.height, alpha });
   }
 

@@ -42,7 +42,7 @@ async function helpers() {
   function unlit() {
     const { screen } = engine;
     const { game } = stage;
-    const todo = screen ? buttons().filter(({ id, disabled, scene, entry }) => (!disabled || scene || entry) && !lit.has(`${screen.kind}.${id}`)) : [];
+    const todo = screen ? buttons().filter(({ id, disabled, scene, entry, unseen }) => (!disabled || scene || entry) && !unseen && !lit.has(`${screen.kind}.${id}`)) : [];
     if (!todo.length) return [];
     const [over, before] = [game.over, { ...screen }];
     const look = ({ id, x, y, w, h }, on) => {
@@ -65,6 +65,7 @@ async function helpers() {
   }
   const check = {
     small, cut, engine, store, rest,
+    redraw: () => { stage.ctx.forget(); stage.draw(engine); },
     player: stage.game.player,
     layout: () => layout(engine.screen, stage.game),
     kind: () => engine.screen?.kind ?? null,
@@ -521,7 +522,7 @@ Object.assign(CHECKS, {
     await key('Escape');
     await wait('Escape over a choice', () => check.kind() === 'pause' && document.activeElement.closest('#menu'));
     await shot('pause_choice');
-    await key('ArrowDown', 'ArrowDown', 'Enter'); // the first only lights a button up
+    await key('ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter'); // the first only lights a button up
     await wait('the settings', () => check.kind() === 'options');
     await key('Escape');
     await wait('back from the settings', () => check.kind() === 'pause');
@@ -529,8 +530,44 @@ Object.assign(CHECKS, {
     await wait('the saved games', () => check.kind() === 'load');
     await key('Escape');
     await wait('back from the saved games', () => check.kind() === 'pause');
+    // The log opens at the line on the stage, and leads back to the first one.
+    const logged = () => run(() => { const { pages, page = pages.length - 1 } = check.engine.screen; return { page, last: pages.length - 1, texts: pages[page].map(({ text }) => text) }; });
+    await run(() => { const { log } = check.engine; log.unshift(...log, ...log); }); // more than one page in every language
+    await run(() => check.push('log'));
+    await wait('the log', () => check.kind() === 'log' && check.engine.screen.pages);
+    await shot('log');
+    const newest = await logged();
+    const said = await run(() => check.engine.log.map(({ text }) => text));
+    if (newest.last < 1 || newest.page !== newest.last || newest.texts.at(-1) !== said.at(-1)) throw new Error(`the log opens at page ${newest.page} of ${newest.last}: ${newest.texts.at(-1)}`);
+    await run(async () => { while (check.ids().includes('previous')) await check.push('previous'); });
+    await shot('log_first');
+    const oldest = await logged();
+    if (oldest.page !== 0 || oldest.texts[0] !== said[0]) throw new Error(`the log begins with ${oldest.texts[0]}`);
+    await key('Escape');
+    await wait('back from the log', () => check.kind() === 'pause');
+
+    // The picture alone: nothing of the text, the portraits or the menus. A click, Enter and Escape lead back.
+    const drawn = () => run(() => { // what is written on the canvas
+      const { prototype } = CanvasRenderingContext2D;
+      const { fillText } = prototype;
+      const words = [];
+      prototype.fillText = function noted(...how) { words.push(how[0]); return fillText.apply(this, how); };
+      check.redraw();
+      prototype.fillText = fillText;
+      return words;
+    });
+    if (!(await drawn()).length) throw new Error('the pause menu is not drawn');
+    for (const [way, act] of [['a click', () => page.mouse.click(box.x + 200, box.y + 200)], ['Enter', () => key('Enter')], ['Escape', () => key('Escape')]]) {
+      await run(() => check.push('picture'));
+      await wait('the picture', () => check.kind() === 'picture');
+      const words = await drawn();
+      if (words.length) throw new Error(`over the picture: ${words}`);
+      if (way === 'a click') await shot('picture');
+      await act();
+      await wait(`${way} on the picture`, () => check.kind() === 'pause');
+    }
     await run(() => check.push('resume'));
-    await wait('the choice again', () => check.kind() === 'choice');
+    await wait('the choice again', () => check.kind() === 'choice' && check.engine.view.window.open);
     await key('Escape');
     await wait('Escape once more', () => check.kind() === 'pause');
     await run(() => check.push('title'));

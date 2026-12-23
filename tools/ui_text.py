@@ -215,6 +215,8 @@ OURS = {
     # In English like the commands of the System menu, which it stands beside.
     'pause.heading': 'Pause',
     'pause.resume': 'Return',
+    'pause.log': 'Text Log',
+    'pause.picture': 'Show Picture',
     'pause.album': 'Album',
     'pause.title.ask': 'タイトルに戻ります。\nセーブしていない内容は失われます。\nよろしいですか？',
     # The DS has you drag a face onto a plug.

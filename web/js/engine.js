@@ -12,6 +12,7 @@ const GLANCE = 30; // frames each page stays while the player hurries
 const NO_GIRL = [0xffff, -1];
 const LOOK_AHEAD = { script: 70, called: 25, choice: 12, again: 8 }; // instructions whose files are fetched early
 const MOST_AT_ONCE = 5000;
+const LOGGED = 200; // pages of text the log keeps
 const CALL_ENTRY = 0x42;
 const ENDING_SONG = 17;
 const DS_SONG = 'ds_zend';
@@ -47,6 +48,8 @@ export const statusPanel = (kind) => `b_stts${String(kind).padStart(2, '0')}`;
 const emptyView = () => ({
   background: null,
   nextBackground: null, // fades in over `background` as `mix` goes from 0 to 1
+  room: null, // when `background` is her room: { girl, room }, as it was when it came on the stage
+  nextRoom: null, // the same for `nextBackground`
   mix: 0,
   backgroundAlpha: 1,
   behind: true, // the background is behind the battle objects
@@ -105,6 +108,7 @@ export class Engine {
     this.hurry = false; // main.js sets it while the player holds the key that skips text
     this.state = null;
     this.values = {};
+    this.log = []; // what was said in this game, the newest last: { text, language }
     this.playerVoices = new Set(data.rules.player_voices);
     this.#chart = new Set(Object.values(data.flowchart).flat().flatMap(({ scenes, groups }) => scenes ?? groups.flatMap((group) => group.scenes)).map(({ script }) => script));
   }
@@ -243,6 +247,10 @@ export class Engine {
       const answer = yield* this.#ask(menu);
       if (answer === 'options') {
         yield* this.#options();
+      } else if (answer === 'log') {
+        yield* this.#menu('log', { lines: this.log });
+      } else if (answer === 'picture') {
+        yield* this.#menu('picture');
       } else if (answer === 'load') {
         if (!(yield* this.#load(null))) continue;
         for (const film of films) film.stop();
@@ -575,6 +583,7 @@ export class Engine {
   *op93(month, day) { this.state.setDate(month, day); }
   *op92(girl) {
     this.state = this.newState(GIRLS[girl]);
+    this.log = [];
     this.#words.fill(null);
   }
   *op90(register) {
@@ -655,18 +664,29 @@ export class Engine {
     yield* this.#need(...(name === 'ROOM' ? this.pictures({ kind: 'room', state: this.state }, this) : [name]));
   }
 
+  /** What the stage keeps of her room, because the scripts put something into it before they show it again. */
+  #room(name) { return name === 'ROOM' ? { girl: this.state.girl, room: [...this.state.room] } : null; }
+
+  /** Is this her room as it is on the stage already, with the same girl or nobody in it? Then nothing has to fade. */
+  #stays(name, girl) {
+    const { background, backgroundAlpha, room, girl: here } = this.view;
+    return name === 'ROOM' && background === name && backgroundAlpha === 1 && here === girl
+      && room.girl === this.state.girl && room.room.every((item, slot) => item === this.state.room[slot]);
+  }
+
   #seen(picture) { this.album.see(picture, this.replaying); }
 
   *#crossfade(name) {
     yield* this.#needBackground(name);
-    this.view.nextBackground = name;
+    const room = this.#room(name);
+    Object.assign(this.view, { nextBackground: name, nextRoom: room });
     yield* this.#ramp(FADE, (t) => { this.view.mix = t; });
-    Object.assign(this.view, { background: name, nextBackground: null, mix: 0, backgroundAlpha: 1 });
+    Object.assign(this.view, { background: name, room, nextBackground: null, nextRoom: null, mix: 0, backgroundAlpha: 1 });
   }
 
   *op0d(name) {
     yield* this.#needBackground(name);
-    Object.assign(this.view, { background: name, backgroundAlpha: 1 });
+    Object.assign(this.view, { background: name, room: this.#room(name), backgroundAlpha: 1 });
     this.#seen(name);
   }
   *op0e(name) {
@@ -675,7 +695,7 @@ export class Engine {
   }
   *op0f() { yield* this.#ramp(FADE, (t) => { this.view.backgroundAlpha = t; }); }
   *op10() { yield* this.#ramp(FADE, (t) => { this.view.backgroundAlpha = 1 - t; }); }
-  *op11() { this.view.background = null; }
+  *op11() { Object.assign(this.view, { background: null, room: null }); }
   *op97(front) { this.view.behind = front !== 1; }
 
   *#girl(outfit, mood) {
@@ -690,20 +710,21 @@ export class Engine {
     const { view } = this;
     yield* this.#needBackground(name);
     const girl = NO_GIRL.includes(outfit) ? null : yield* this.#girl(outfit, 0);
+    const room = this.#room(name);
     this.#seen(name);
     if (!view.background || view.tone.alpha > 0) { // many scenes end faded out, with their picture still there
-      Object.assign(view, { background: name, backgroundAlpha: 1, girl, girlAlpha: 1 });
+      Object.assign(view, { background: name, room, backgroundAlpha: 1, girl, girlAlpha: 1 });
       view.tone.colour = 0;
       yield* this.#ramp(60, (t) => { view.tone.alpha = 1 - t; });
-    } else {
+    } else if (!this.#stays(name, girl)) {
       const [from, to] = [view.girl ? 1 : 0, girl ? 1 : 0];
       view.girl = girl ?? view.girl;
-      view.nextBackground = name;
+      Object.assign(view, { nextBackground: name, nextRoom: room });
       yield* this.#ramp(FADE, (t) => {
         view.mix = t;
         view.girlAlpha = from + (to - from) * t;
       });
-      Object.assign(view, { background: name, nextBackground: null, mix: 0, backgroundAlpha: 1, girl, girlAlpha: 1 });
+      Object.assign(view, { background: name, room, nextBackground: null, nextRoom: null, mix: 0, backgroundAlpha: 1, girl, girlAlpha: 1 });
     }
     if (calendar === 1) yield* this.op2b();
     else view.calendar = null;
@@ -780,6 +801,8 @@ export class Engine {
     const { window } = this.view;
     Object.assign(window, { open: true, text: page, language, shown: 0, waiting: false });
     this.onLine(page, language, id);
+    this.log.push({ text: page, language });
+    if (this.log.length > LOGGED) this.log.shift();
     for (let t = 1; window.shown < page.length; t++) {
       if (this.hurrying || this.#take()) window.shown = page.length;
       else if (t % FRAMES_PER_STEP === 0) window.shown = this.texts.type(page, window.shown);
@@ -1187,13 +1210,14 @@ export class Engine {
    * { girl, script, when, theme }, where `when` is what it needs and `theme` the song of a staff roll, or { movie }.
    */
   *#show(scenes) {
-    const { state, view, scripts, script, code, line, values } = this;
+    const { state, view, scripts, script, code, line, values, log } = this;
     const [callers, registers, words, slots] = [this.#callers, this.#registers, this.#words, this.#slots];
     const song = this.#tune;
     this.#hush();
     this.#away = this.unsaved;
     this.replaying = true;
     this.#left = false;
+    this.log = [];
     for (const scene of scenes) {
       if (this.#left) break;
       if (scene.movie) {
@@ -1221,7 +1245,7 @@ export class Engine {
     }
     this.#theme = null;
     this.#left = false;
-    Object.assign(this, { state, view, scripts, script, code, line, values, replaying: false });
+    Object.assign(this, { state, view, scripts, script, code, line, values, log, replaying: false });
     [this.#callers, this.#registers, this.#words, this.#slots] = [callers, registers, words, slots];
     this.tune(song);
   }
@@ -1243,6 +1267,7 @@ export class Engine {
     this.#registers[R.saved] = saved ? 1 : 0;
     if (!saved) return false;
     this.state = this.newState(saved.girl, saved);
+    this.log = [];
     this.#savedOn = this.#today();
     this.#hide();
     this.#jump(WORLD[saved.girl], 'room_init');

@@ -216,6 +216,8 @@
 "ui:option.group.saves":"Saved games",
 "ui:pause.heading":"Pause",
 "ui:pause.resume":"Resume",
+"ui:pause.log":"Text log",
+"ui:pause.picture":"Show picture",
 "ui:pause.album":"Album",
 "ui:pause.title.ask":"Go back to the title?\nAnything since your last save will be lost.",
 "ui:quiz.level":"LEVEL {level}",
