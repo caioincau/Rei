@@ -1,6 +1,6 @@
 """Check the languages in data/lang: the list of them, their files, every text, and that no words hide in the code.
 
-A translation may be incomplete, the game shows the Japanese for the rest. It may not have ids the Japanese lacks,
+A translation may be incomplete, the game shows the Japanese for the rest, or the language its entry names in `rest`. It may not have ids the Japanese lacks,
 places like {gold} that the line cannot fill, codes of the old games, or a text too long for its window.
 
 Usage: python3 tools/validate_i18n.py [-v]      (-v lists what is not translated and what else to look at)
@@ -32,7 +32,7 @@ def load(file):
 
 def width(text):
     """About how wide a text is, in full-width letters."""
-    return sum(1 if unicodedata.east_asian_width(c) in 'WFA' and not 0x370 <= ord(c) < 0x530 else
+    return sum(1 if unicodedata.east_asian_width(c) in 'WFA' and not 0xa1 <= ord(c) < 0x530 else
                0 if unicodedata.combining(c) else 0.7 if c.isupper() else 0.3 if c in ' .,:;!\'"il' else 0.54 for c in text)
 
 
@@ -116,7 +116,9 @@ def check_code(interface):
                 problems.append(f'{file.name}: no text is called ui:{name}')
         if file.name == 'index.html':  # the notice for when the language files do not load, and the title before they do
             code = re.sub(r'<div id="(?:arriving|offline)".*?</div>|<noscript>.*?</noscript>|<style>.*?</style>|<title>.*?</title>', '', code, flags=re.S)
-            words = re.findall(r'>\s*([^<>\s][^<>]*)<', re.sub(r'<!DOCTYPE[^>]*>', '', code))
+            # Inline scripts still get the code checks, but their contents aren't visible page text.
+            markup = re.sub(r'<!DOCTYPE[^>]*>|<script\b[^>]*>.*?</script\s*>', '', code, flags=re.I | re.S)
+            words = re.findall(r'>\s*([^<>\s][^<>]*)<', markup)
             problems += [f'{file.name}: words in the page: {word.strip()}' for word in words]
         elif file.name == '404.html':  # stands alone, so it speaks both languages itself
             code = re.sub(r'<main>.*?</main>', '', code, flags=re.S)
@@ -159,6 +161,8 @@ def main():
     problems += hidden
 
     for entry in listed:
+        if 'rest' in entry and entry['rest'] not in {other['id'] for other in listed if other is not entry}:
+            problems.append(f'index.json: {entry["id"]} takes the rest from {entry["rest"]}, which is no other language in the list')
         if entry.get('complete') and entry['id'] != first:
             here = {part: load(LANG / f'{entry["id"]}{PARTS[part]}.json') for part in PARTS if part in entry['parts']}
             problems += [f'index.json: {entry["id"]} is marked complete, but its {part} is not' for part in PARTS if not whole(here.get(part, {}), source[part])]

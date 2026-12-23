@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ayanami Raising Project</string>
+    <string name="update_title">Ya salió la versión %1$s</string>
+    <string name="update_text">Tienes la %1$s. Descarga la versión nueva y abre el archivo para instalarla sobre esta. Tus partidas guardadas se conservan.</string>
+    <string name="update_get">Descargar</string>
+    <string name="update_later">Más tarde</string>
+    <string name="save_done">Se exportaron las partidas guardadas</string>
+    <string name="save_failed">No se pudo guardar el archivo con las partidas</string>
+</resources>

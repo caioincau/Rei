@@ -7,13 +7,17 @@ const root = new URL('../', import.meta.url);
 const real = (path) => JSON.parse(readFileSync(new URL(path, root)));
 const index = real('data/lang/index.json');
 index.languages.push({ id: 'xx', label: 'Test', parts: ['ui', 'story'], font: 'Test Sans' });
+index.languages.push({ id: 'yy', label: 'Test with English', parts: ['ui', 'story'], font: 'Test Sans', rest: 'en' });
 
 const lang = 'data/lang/';
 const made = {
   [`${lang}index.json`]: index,
-  [`${lang}xx-ui.json`]: { 'ui:menu.save': 'Keep', 'ui:menu.load': '', 'ui:price': '{price} coins, {unknown}' },
+  [`${lang}xx-ui.json`]: { 'ui:menu.save': 'Keep', 'ui:price': '{price} coins, {unknown}' },
   [`${lang}xx.json`]: { 'scr_la001:1': 'Rei: Fine.', 'as_monday:42': 'Me: A schedule.', 'scr_la001:2': ['Me: First.', 'Me: Then, {firstname}.'],
-    'answer:9': 'So {said} is {topic1}.', 'answer:10': '{said}. {topic1}, {said}... {said}, {surname}.', 'choice:0.0.word': 'food' },
+    'answer:9': 'So {said} is {topic1}.', 'answer:10': '{said}. {topic1}, {said}... {said}, {surname}.', 'answer:11': '¿{said}? ¡{topic1}!',
+    'choice:0.0.word': 'food' },
+  [`${lang}yy-ui.json`]: { 'ui:menu.save': 'Keep' },
+  [`${lang}yy.json`]: { 'scr_la001:1': 'Rei: Fine.', 'scr_da12:2': '', 'answer:9': 'So {said} is {topic1}.', 'choice:0.0.word': 'food' },
 };
 let offline = false;
 let slow = null; // a file that arrives last
@@ -54,6 +58,13 @@ const tests = {
     assert.equal(font(), `Test Sans, ${index.languages[0].font}`);
     assert.equal(font('ja'), index.languages[0].font);
   },
+  async 'a translation shows the pictures of the language it takes the rest from'() {
+    for (const [id, expected] of [['yy', 'en'], ['xx', 'xx'], ['en', 'en'], ['ja', 'ja']]) {
+      await choose(id);
+      assert.equal(i18n.pictures(), expected, id);
+    }
+    await choose('xx');
+  },
   async 'a complete translation comes without the Japanese, and the words of the story after the interface'() {
     const again = await import(`${new URL('web/js/i18n.js', root)}?complete`);
     asked.length = 0;
@@ -67,7 +78,7 @@ const tests = {
     assert.deepEqual(asked.filter((url) => url.includes('/ja')), []);
     for (const part of ['ja', 'ja-ui', 'ja-ds', 'ja-quiz']) for (const id of Object.keys(real(`data/lang/${part}.json`))) assert(again.languageOf(id) === 'en' && again.has(id), id);
   },
-  'what it lacks, or has as "", comes from the Japanese'() {
+  'what it lacks comes from the Japanese'() {
     assert.equal(text('ui:menu.load'), 'Load');
     assert.equal(text('scr_la001:0', { surname: 'A' }), ja['scr_la001:0'].replace('{surname}', 'A'));
     assert.equal(languageOf('scr_la001:0'), 'ja');
@@ -87,6 +98,24 @@ const tests = {
   'a word that opens a translated sentence gets a capital letter'() {
     assert.equal(text('answer:10', { said: 'tea', topic1: { id: 'choice:0.0.word' }, surname: 'de Wit' }), 'Tea. Food, tea... tea, de Wit.');
     assert.equal(text('answer:9', { said: 'tea' }), 'So tea is {topic1}.');
+    assert.equal(text('answer:11', { said: 'tea', topic1: { id: 'choice:0.0.word' } }), '¿Tea? ¡Food!'); // also behind the marks that open one in Spanish
+  },
+  async 'or from the language it names, and then the Japanese is not fetched'() {
+    const again = await import(`${new URL('web/js/i18n.js', root)}?rest`);
+    const en = { ...real('data/lang/en.json'), ...real('data/lang/en-ui.json') };
+    asked.length = 0;
+    await again.start('yy', []);
+    await again.need('ui', 'story');
+    assert.deepEqual(asked.filter((url) => url.includes('/ja')), []);
+    assert.equal(again.text('ui:menu.save'), 'Keep');
+    assert.equal(again.text('ui:menu.load'), en['ui:menu.load']);
+    assert.equal(again.text('scr_la001:0', { surname: 'A' }), en['scr_la001:0'].replaceAll('{surname}', 'A'));
+    assert.equal(again.languageOf('scr_la001:0'), 'en');
+    assert.equal(again.text('scr_da12:2'), ''); // an empty page of its own
+    assert.equal(again.text('answer:9', { topic1: { id: 'choice:0.0.word' }, said: 'tea' }), 'So tea is food.');
+    const missing = { topic1: { id: 'choice:0.1' }, said: 'tea' };
+    assert.equal(again.languageOf('answer:9', missing), 'en');
+    assert.equal(again.text('answer:9', missing), en['answer:9'].replace('{said}', 'tea')); // the English has no {topic1}
   },
   'an empty page stays empty, and an unknown id is reported'() {
     assert.equal(ja['scr_da12:2'], '');

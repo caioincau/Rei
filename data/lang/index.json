@@ -23,6 +23,19 @@
       "font": "\"Helvetica Neue\", Arial, \"Noto Sans\"",
       "complete": true,
       "fallback": true
+    },
+    {
+      "id": "es",
+      "label": "Español",
+      "parts": [
+        "ui",
+        "story",
+        "ds",
+        "quiz"
+      ],
+      "font": "\"Helvetica Neue\", Arial, \"Noto Sans\"",
+      "complete": false,
+      "rest": "en"
     }
   ]
 }

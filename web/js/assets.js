@@ -43,7 +43,7 @@ export class Assets {
   /**
    * `decodeSound(arrayBuffer)` gives an AudioBuffer. `onFail()` is called when something the game waits for did not come.
    * `renew()` fetches the list of files again. `always`: what every scene needs. It is never put away.
-   * `language()`: the one the game is played in. A picture with words in it has a file of its own for a language, `id.en`.
+   * `language()`: the one whose pictures the game shows. A picture with words in it has a file of its own for a language, `id.en`.
    */
   constructor(manifest, { decodeSound, onFail, renew, always = [], language = () => '' }) {
     this.#manifest = manifest;

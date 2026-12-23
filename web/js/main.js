@@ -160,7 +160,7 @@ async function prepare() {
     onFail: () => { $('problem').hidden = false; },
     renew: () => json('assets/manifest.json'),
     always: BASE,
-    language: () => texts.language().id,
+    language: texts.pictures,
   });
   const game = {
     data, texts, store, languages, over: null, idle: () => engine.frame - lastInput,

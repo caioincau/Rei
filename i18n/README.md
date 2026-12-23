@@ -3,12 +3,12 @@
 The files here are for translators. The game itself reads `data/lang/`.
 
 1. **Make the files:** `python3 tools/export_i18n_template.py en` writes `i18n/en/` (use `ru`, `de` and so on for others).
-2. **Translate:** every line is `"id":["Japanese","translation"]`. Write between the last two quotes. An empty translation shows the Japanese line in the game, so you can stop at any point.
+2. **Translate:** every line is `"id":["Japanese","translation"]`. Write between the last two quotes. An empty translation shows the Japanese line in the game (or another language's, see below), so you can stop at any point.
 3. **Put it into the game:** `python3 tools/export_i18n_template.py en --install English`, then `python3 tools/build_web.py`. The first command checks every line and installs nothing if one is wrong.
 
 Run step 1 again whenever you like. It keeps your work, fills in lines that come up again elsewhere, and tells you if the Japanese of a translated line has changed.
 
-**English:** the style guide and glossary are in `notes/english_style.md`.
+**English and Spanish:** the style guides and glossaries are in `notes/english_style.md` and `notes/spanish_style.md`.
 
 | File | Holds |
 |---|---|
@@ -28,6 +28,9 @@ Run step 1 again whenever you like. It keeps your work, fills in lines that come
 
 ## Russian
 `ru_pc_seed.json` holds 6,426 lines from the Russian PC version, matched to this game's lines. The files for `ru` start with them. Their style is loose and there are typing errors, so treat them as a draft. Asuka's route, the quiz and most menus have no Russian yet.
+
+## What a translation lacks
+The game shows the Japanese for lines without a translation, and the Japanese lettering in pictures. To take both from another language, name it in the entry in `data/lang/index.json`. Spanish takes them from English: `"rest": "en"`.
 
 ## Fonts
 A new language gets a font that covers Latin, Greek and Cyrillic letters. For others, such as Korean or Chinese, change `font` in `data/lang/index.json`.

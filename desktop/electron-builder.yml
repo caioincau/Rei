@@ -27,6 +27,7 @@ extraResources:
 # The languages the game has. The page opens in the system's if it is one of these, else in English (main.mjs, createWindow)
 electronLanguages:
   - en-US
+  - es
   - ja
 
 win:

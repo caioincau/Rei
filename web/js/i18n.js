@@ -7,7 +7,7 @@ const FOLDER = 'data/lang/';
 const FILES = { ui: '-ui', story: '', ds: '-ds', quiz: '-quiz' }; // a part of the text, and what its file is called
 
 const files = new Map(); // file name: a promise of its texts
-let languages; // the first one is the original: whatever another language lacks comes from it. One marked `complete` lacks nothing
+let languages; // the first one is the original. One marked `complete` lacks nothing, others take what they lack from the one named in `rest`, else from the original
 let state = { language: null, parts: ['ui'], layers: [] }; // layers: where to look, in order, as [language, texts]
 let queue = Promise.resolve();
 let wanted = state.parts; // the parts `need` asked for last
@@ -24,12 +24,18 @@ function read(language, part) {
   return files.get(file);
 }
 
+/** The languages the game needs for one: itself, then those that have what it lacks. */
+function sources(language) {
+  const all = [...new Set([language, languages.find(({ id }) => id === language.rest), languages[0]])].filter(Boolean);
+  const whole = all.findIndex(({ complete }) => complete);
+  return whole < 0 ? all : all.slice(0, whole + 1);
+}
+
 /** Change language or parts once their files are here. One change at a time; one that fails changes nothing. */
 function update(change) {
   const done = queue.then(async () => {
     const next = { ...state, ...change };
-    const from = next.language.complete ? [next.language] : [...new Set([next.language, languages[0]])];
-    next.layers = await Promise.all(from.flatMap((language) => (
+    next.layers = await Promise.all(sources(next.language).flatMap((language) => (
       next.parts.filter((part) => language.parts.includes(part)).map(async (part) => [language, await read(language, part)]))));
     state = next;
   });
@@ -48,6 +54,9 @@ export async function start(saved, preferred = navigator.languages) {
 
 export const language = () => state.language;
 
+/** The language whose pictures the game shows: a translation with a `rest` has none of its own. */
+export const pictures = () => state.language.rest ?? state.language.id;
+
 export const choose = (id) => update({ language: languages.find((entry) => entry.id === id) });
 
 /** Have these parts ready: 'ui', 'story', 'quiz', 'ds'. The first part that has a text decides, so the DS version's
@@ -65,19 +74,19 @@ export function font(id = state.language.id) {
   return [...new Set([languages.find((entry) => entry.id === id), languages[0]])].map((entry) => entry.font).join(', ');
 }
 
-// A translation leaves out what it does not have yet, or keeps it as "". In the original "" is an empty page.
-const find = (id, layers = state.layers) => layers.find(([, texts]) => texts[id]) ?? layers.findLast(([, texts]) => id in texts);
+// A translation leaves out what it does not have. "" is an empty page.
+const find = (id, layers = state.layers) => layers.find(([, texts]) => id in texts);
 
 /** Where to look for a line. Other texts that go into it, as values { id }, have to be in its language:
-    when the translation lacks one of them, or the line, all of it is in the original. */
-function layersFor(id, values) {
-  const found = find(id);
+    when the translation lacks one of them, or the line, all of it is in the next language that has it. */
+function layersFor(id, values, layers = state.layers) {
+  const found = find(id, layers);
   const line = found && [found[1][id]].flat().join('\n');
   const mixed = found && Object.entries(values).some(([name, value]) => {
-    const part = value?.id !== undefined && line.includes(`{${name}}`) && find(value.id);
+    const part = value?.id !== undefined && line.includes(`{${name}}`) && find(value.id, layers);
     return part && part[1][value.id] && part[0] !== found[0];
   });
-  return mixed ? state.layers.filter(([from]) => from === languages[0]) : state.layers;
+  return mixed ? layersFor(id, values, layers.filter(([from]) => from !== layers[0][0])) : layers;
 }
 
 /** The pages of a line: nearly always one, but the DS says a few PS2 lines in two, and so may a translation.
@@ -93,7 +102,7 @@ export function pages(id, values = {}) {
   const capital = (word) => word && word[0].toUpperCase() + word.slice(1);
   return [found[1][id]].flat().map((page) => page.replace(/\{(\w+)\}/g, (place, name, at) => {
     const word = filled(values[name]) ?? place;
-    const opens = found[0] !== languages[0] && /^(said|topic\d)$/.test(name) && (at === 0 || /[^.][.!?] $/.test(page.slice(0, at))); // names stay as the player typed them
+    const opens = found[0] !== languages[0] && /^(said|topic\d)$/.test(name) && /(^|[^.][.!?] )[¿¡]*$/.test(page.slice(0, at)); // names stay as the player typed them
     return opens ? capital(word) : word;
   }));
 }
@@ -119,7 +128,7 @@ export function translate(root) {
     else element.lang = from;
   }
   for (const picture of root.querySelectorAll('[data-src]:not([data-wait] *)')) {
-    const file = picture.getAttribute(`data-src-${state.language.id}`) ?? picture.dataset.src;
+    const file = picture.getAttribute(`data-src-${pictures()}`) ?? picture.dataset.src;
     if (picture.getAttribute('src') !== file) picture.src = file;
   }
 }

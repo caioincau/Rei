@@ -241,7 +241,7 @@ function createWindow() {
   wc.on('will-attach-webview', (ev) => ev.preventDefault());
   wc.on('will-prevent-unload', askToLeave);
   // With the system's first language, for the first start (web/js/front.js, device). navigator.languages would begin with one of
-  // the app's own two, so a computer in French with Japanese second would open in Japanese
+  // the app's own, so a computer in French with Japanese second would open in Japanese
   const [device = app.getLocale()] = app.getPreferredSystemLanguages();
   win.loadURL(`${ORIGIN}/?device=${encodeURIComponent(device)}`);
   return win;
