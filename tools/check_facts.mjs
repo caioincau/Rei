@@ -58,14 +58,17 @@ function statsForMood(girl, mood) {
   throw new Error(`No stats lead to mood ${mood}`);
 }
 
-/** Whole campaigns: on which days each script ran, and what was planned for July 3. */
+/** Whole campaigns: on which days each script ran, what was planned for July 3, how often each line was said, and what a save would hold on each Sunday. */
 function games(girl) {
   const found = [];
   for (let seed = 1; seed <= GAMES; seed++) {
     const set = setUp({ seed });
     const { engine } = set;
     const days = {}; // script: the days it ran on
+    const said = {}; // line: how often
+    const sundays = new Map(); // day: the save
     let plan;
+    engine.onLine = (line, language, id) => { said[id] = (said[id] ?? 0) + 1; };
     engine.start(girl === 'rei' ? 'aya' : 'asuka', 'main');
     run(set, () => {
       const { state, script } = engine;
@@ -73,10 +76,11 @@ function games(girl) {
         const day = `${state.month}/${state.day}`;
         (days[script] ??= new Set()).add(day);
         if (day === '7/3') plan ??= state.today();
+        if (engine.screen?.kind === 'commands') sundays.set(day, state.save());
       }
       return engine.scripts === data.scripts.title;
     }, { words: ['ペンペン', '音楽'] });
-    found.push({ days: Object.fromEntries(Object.entries(days).map(([name, set_]) => [name, [...set_]])), plan, state: engine.state });
+    found.push({ days: Object.fromEntries(Object.entries(days).map(([name, set_]) => [name, [...set_]])), plan, said, sundays: [...sundays.values()], state: engine.state });
   }
   return found;
 }
@@ -124,6 +128,108 @@ const tests = {
     for (const [girl, script] of [['rei', 'scr_ea015'], ['asuka', 'scr_es008']]) {
       for (const { days } of played[girl]) assert.deepEqual(days[script], ['7/10', '7/11', '7/12', '12/7', '12/8', '12/9', '2/27', '2/28', '2/29'], girl);
     }
+  },
+
+  'what she does is counted and the story\'s stage is kept: an explanation comes once'() {
+    const STAGE = { rei: 31, asuka: 46 };
+    const [SYNC, FIRST] = [17, { rei: 'sa_sync:1', asuka: 'ss_sync:1' }];
+    for (const [girl, list] of Object.entries(played)) {
+      for (const { said, sundays, state } of list) {
+        assert.equal(said[FIRST[girl]], 1, `${girl}: the first synch test is explained once`);
+        assert.ok(state.values[STAGE[girl]] >= 16, `${girl}: the stage after the last battle is ${state.values[STAGE[girl]]}`);
+        const counts = sundays.map(({ values }) => values[SYNC] ?? 0);
+        assert.ok(counts.at(-1) > 5, `${girl}: ${counts.at(-1)} synch tests in a year`);
+        assert.deepEqual(counts, counts.toSorted((a, b) => a - b), `${girl}: a count only grows`);
+        // A count is kept under its own number, and nowhere else: only the places the scripts read are filled.
+        const read = new Set(Object.values(data.scripts[girl]).flat().filter(([op]) => op === 0x5a || op === 0x5b).map(([op, a, b]) => (op === 0x5a ? b : a)));
+        const kept = Object.keys(sundays.at(-1).values).map(Number);
+        assert.deepEqual(kept.filter((n) => n > 23 && !read.has(n)), [], `${girl}: values nothing reads`);
+      }
+    }
+    for (const { days } of played.asuka) assert.ok(days.scr_es121, 'the scene after fifteen days of school'); // the flowchart may show it again
+  },
+
+  'a game saved before version 2 goes on with the stage its calendar tells and counts from nothing'() {
+    const { engine } = setUp();
+    let sundays = 0;
+    for (const [girl, list] of Object.entries(played)) {
+      for (const { sundays: saves } of list) {
+        for (const saved of saves) {
+          // As the engine left it then: nothing counted, and numbers of values where their contents belong.
+          const direct = Object.fromEntries(Object.entries(saved.values).filter(([n]) => [32, 35, 36, 37, 38, 39, 40, 42, 43, 44, 47, 48, 49, 50, 51, 53].includes(Number(n))));
+          const old = { ...saved, version: 1, values: { ...direct, 1: 24, 3: 31, 5: 41, 12: 46, 31: 7, 46: 2 } };
+          const state = engine.newState(girl, old);
+          assert.equal(state.version, 2);
+          for (const n of [31, 46]) assert.equal(state.values[n] ?? 0, saved.values[n] ?? 0, `${girl} ${saved.month}/${saved.day}: value ${n}`);
+          const expected = { ...direct };
+          for (const n of [31, 46]) if (saved.values[n] !== undefined) expected[n] = saved.values[n];
+          assert.deepEqual(state.values, expected, `${girl} ${saved.month}/${saved.day}`);
+          assert.deepEqual(engine.newState(girl, state.save()).values, state.values, 'a game of version 2 stays as it is');
+          sundays++;
+        }
+      }
+    }
+    assert.ok(sundays > 400, `${sundays} Sundays`);
+  },
+
+  'August is a vacation, as the days from July 20 are'() {
+    const { calendar } = data.rules;
+    const free = new Set(); // every day of a vacation, counted one by one
+    for (const [from, to] of calendar.vacations) {
+      const year = (month) => (month < 4 ? 2024 : 2023);
+      for (let day = new Date(Date.UTC(year(from[0]), from[0] - 1, from[1])); day <= new Date(Date.UTC(year(to[0]), to[0] - 1, to[1])); day.setUTCDate(day.getUTCDate() + 1)) {
+        free.add(`${day.getUTCMonth() + 1}/${day.getUTCDate()}`);
+      }
+    }
+    assert.ok(free.has('7/20') && free.has('8/1') && free.has('8/31') && !free.has('9/1') && !free.has('7/19') && free.size === 9 + 43 + 8 + 8 + 8);
+    for (const girl of ['rei', 'asuka']) {
+      const state = setUp().engine.newState(girl);
+      let checked = 0;
+      for (let days = 0; days < 366 && !(state.month === 3 && state.day > 24); days++, state.nextDay()) {
+        if (state.weekday !== 0) continue;
+        for (const { month, day, weekday, holiday, kind, activity, choices } of state.weekAhead()) {
+          const vacation = free.has(`${month}/${day}`);
+          const expected = holiday && !vacation ? 'holiday' : weekday === 6 ? 'saturday' : vacation ? 'vacation' : 'weekday';
+          assert.equal(kind, expected, `${girl} ${month}/${day}`);
+          assert.equal(activity, calendar.usual[vacation ? 'vacation' : holiday ? 'holiday' : kind], `${girl} ${month}/${day}: what is planned at first`);
+          if (kind === 'vacation') assert.ok(!choices.includes(SCHOOL), `${girl} ${month}/${day}: school in a vacation`);
+          checked++;
+        }
+      }
+      assert.ok(checked > 200, `${girl}: ${checked} days`);
+    }
+    const august = setUp().engine.newState('rei');
+    august.setDate(8, 6);
+    assert.deepEqual(august.weekAhead().map(({ kind }) => kind), ['vacation', 'vacation', 'vacation', 'vacation', 'vacation', 'saturday']);
+  },
+
+  'a game loaded from the pause menu on a weekday goes on as on its own Sunday'() {
+    const [DILIGENCE, TALKED, ASKED] = [8, 16, 11]; // scr_ea075 comes once, in the evening of a school day, when she is diligent
+    const quiet = { 'commands.save': 0, 'commands.load': 0, 'commands.title': 0 };
+    const set = setUp({ seed: 3 });
+    const { engine, store } = set;
+    engine.start('aya', 'main');
+    run(set, () => engine.state?.month === 6 && engine.screen?.kind === 'commands', { limit: 60, likes: quiet });
+    engine.state.stats[DILIGENCE] = 200;
+    Object.assign(engine.state.flags, { [TALKED]: 0, [ASKED]: 1 });
+    store.save(0, engine.state);
+    const sunday = [engine.state.month, engine.state.day];
+    run(set, () => engine.state.weekday >= 2 && !engine.screen && engine.pausable, { limit: 60, likes: quiet });
+    assert.ok(engine.pause());
+    press(set, 'load', 'slot0', 'dialog0');
+    run(set, () => engine.screen?.kind === 'commands', { limit: 10 });
+    assert.deepEqual([engine.state.month, engine.state.day, engine.state.weekday], [...sunday, 0]);
+    // The week goes on as after any Sunday: no scene of a school day that evening, and Monday begins with its own.
+    const monday = new Set();
+    let before;
+    run(set, () => {
+      const { weekday, flags } = engine.state;
+      if (weekday === 0) before = flags[TALKED];
+      if (weekday === 1) monday.add(engine.script);
+      return weekday === 2;
+    }, { limit: 60, likes: { ...quiet, 'commands.schedule': 50, 'schedule.ok': 50 } });
+    assert.equal(before, 0, 'the talk of a school day came on Sunday night');
+    assert.ok(monday.has('ay_monday'), `Monday morning: ${[...monday].join(' ')}`);
   },
 
   'every battle picture that starts transparent is faded in, and every battle has its map'() {

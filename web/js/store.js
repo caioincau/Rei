@@ -34,7 +34,7 @@ export function isSave(save, { rules, items }) {
   if (!isObject(save) || !['rei', 'asuka'].includes(save.girl)) return false;
   const { stats, outfits, dates } = rules[save.girl];
   const known = (item) => isWhole(item) && item in items;
-  return save.version === 1
+  return (save.version === 1 || save.version === 2) // state.js puts a game of version 1 right when it goes on
     && isName(save.surname) && isName(save.firstname)
     && [save.gold, save.at].every(isWhole)
     && Number.isInteger(save.month) && save.month >= 1 && save.month <= 12

@@ -9,7 +9,18 @@ const ROOM_SLOTS = 8;
 const STATS = 24;
 const AVERAGES = { 21: [0, 1], 22: [2, 3], 23: [4, 5] };
 const CAPPED = 12; // the abilities, whose highest value the options can raise; the others keep the PS2's
-const VERSION = 1;
+const VERSION = 2;
+
+// Until version 2, a script that named a saved value in a register wrote the value's number into the place the
+// value named. So nothing was counted, the story's stage was never kept, and stray numbers lie about in such a save.
+// These are the values written that way: how often she did each thing (0 to 23) and saw each scene of the park and
+// the sea (24 to 30), the story's stage (31 and 46), the week's counts (33, 34, 45, 52), her best ability a week ago (41).
+const MISPLACED = [...new Array(32).keys(), 33, 34, 41, 45, 46, 52];
+// The stage is set by events of list 0, so the calendar tells it: event: [saved value, stage]. Asuka's story begins at one.
+const STAGES = {
+  rei: { 1: [31, 3], 2: [31, 4], 3: [31, 5], 4: [31, 6], 5: [31, 7], 7: [31, 8], 8: [31, 3], 9: [31, 10], 11: [31, 12], 12: [31, 13], 13: [31, 14], 14: [31, 15], 15: [31, 16] },
+  asuka: { 0: [46, 6], 6: [46, 7], 10: [46, 8], 11: [46, 9], 14: [46, 10], 17: [31, 12], 24: [46, 13], 25: [31, 14], 26: [46, 15], 29: [46, 16] },
+};
 
 export const NONE = -1; // a word path is six choices, and this fills it up
 
@@ -23,6 +34,7 @@ export class State {
     this.cap = 500;
     if (saved) {
       Object.assign(this, structuredClone(saved));
+      if (this.version < VERSION) this.#mend();
     } else {
       const { stats, dates } = tables.rules[girl];
       const [month, day] = START[girl];
@@ -65,6 +77,26 @@ export class State {
     this.updateBonus();
   }
 
+  /**
+   * Put a game saved before version 2 right, as far as it can be: the counts begin again at nothing, which is what
+   * the scripts read in them all along, and the stage is the one the events up to today leave. The values a script
+   * writes by their number stay: a stray number may lie on one of them, and nothing tells it from a right one.
+   */
+  #mend() {
+    for (const n of MISPLACED) delete this.values[n];
+    const stages = STAGES[this.girl];
+    const { drawn, fixed } = this.rules.dates;
+    const time = (month, day) => Date.UTC(month < 4 ? YEAR + 1 : YEAR, month - 1, day);
+    const today = time(this.month, this.day);
+    const past = [...drawn.map(({ event }, i) => [...event, ...this.drawn[i]]), ...fixed]
+      .filter(([group, event, month, day]) => group === 0 && stages[event] && time(month, day) <= today)
+      .sort((a, b) => time(a[2], a[3]) - time(b[2], b[3]));
+    for (const event of [0, ...past.map(([, n]) => n)]) {
+      if (stages[event]) this.values[stages[event][0]] = stages[event][1];
+    }
+    this.version = VERSION;
+  }
+
   save() {
     const { version, girl, surname, firstname, gold, stats, outfit, room, items, flags, values, week, words, drawn, month, day } = this;
     return structuredClone({ version, girl, surname, firstname, gold, stats, outfit, room, items, flags, values, week, words, drawn, month, day });
@@ -98,7 +130,8 @@ export class State {
     return [1, 2, 3, 4, 5, 6].map((weekday) => {
       const [month, day] = this.#dayAfter(weekday - this.weekday);
       const on = ([m, d]) => m === month && d === day;
-      const vacation = calendar.vacations.some(([[m, from], [, to]]) => m === month && day >= from && day <= to);
+      const date = 100 * month + day; // a vacation may end in a later month than it began, never in a later year
+      const vacation = calendar.vacations.some(([from, to]) => date >= 100 * from[0] + from[1] && date <= 100 * to[0] + to[1]);
       const holiday = calendar.holidays.some(on);
       const usual = vacation ? 'vacation' : holiday ? 'holiday' : weekday === 6 ? 'saturday' : 'weekday';
       const kind = holiday && !vacation ? 'holiday' : weekday === 6 ? 'saturday' : usual;

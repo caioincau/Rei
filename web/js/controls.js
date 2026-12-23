@@ -57,7 +57,7 @@ export class Controls {
     root.addEventListener('mousedown', (event) => { if (this.#finger && this.#typing && event.target !== document.activeElement) event.preventDefault(); });
     addEventListener('pointermove', (event) => this.#moved(event), { capture: true, passive: true });
     // Other keys light nothing up: they are pressed in the story and in shortcuts too. The arrows are in `key`.
-    addEventListener('keydown', ({ key, ctrlKey, metaKey }) => { if (key === 'Tab' && !ctrlKey && !metaKey) this.#keyboard = true; }, true);
+    addEventListener('keydown', ({ key, ctrlKey, metaKey }) => { if (key === 'Tab' && !ctrlKey && !metaKey) this.#toKeyboard(); }, true);
     addEventListener('blur', () => { this.#keyboard = false; this.#mark(); }); // Alt+Tab goes to another window
   }
 
@@ -180,6 +180,14 @@ export class Controls {
     this.#mark();
   }
 
+  /** The keyboard takes over from the mouse and the finger: what it is on lights up, and nothing else. */
+  #toKeyboard() {
+    this.#keyboard = true;
+    this.#hover = null;
+    this.#looked = null;
+    this.#mark();
+  }
+
   /** What the drawing lights up: what a finger or the mouse is on, else what the keyboard is on. */
   #mark() {
     const focused = [...this.#elements].find(([, element]) => element === document.activeElement)?.[0];
@@ -299,12 +307,14 @@ export class Controls {
     }
     const direction = ARROWS[key];
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-    if (field && !field.type && !field.unseen && this.#game.over === null && (direction || key === 'Enter' || key === ' ')) {
-      // Nothing is lit up yet: the first key only shows where the keyboard is, and presses nothing unseen.
+    const press = key === 'Enter' || key === ' ';
+    const lit = this.#game.over;
+    if (field && !field.type && !field.unseen && (lit === null ? direction || press : press && lit !== id)) {
+      // The button the keyboard is on is not lit up: nothing is yet, or the one under the mouse is, which a browser
+      // would not press. The first key only shows where the keyboard is, and presses nothing unseen.
       event.preventDefault();
       if (event.repeat) return; // still held from the story
-      this.#keyboard = true;
-      this.#mark();
+      this.#toKeyboard();
       this.#play(EFFECT.move);
       return;
     }

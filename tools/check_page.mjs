@@ -369,6 +369,35 @@ Object.assign(CHECKS, {
       await page.waitForTimeout(60);
       await dark('the mouse moved beside the buttons');
     }
+    // The mouse rests on one button and the keyboard is on another: a key presses neither, it shows where the keyboard is.
+    const start = await label('ui:title.new');
+    const rest = async () => {
+      const { x, y } = await run((name) => {
+        const { left, top, width, height } = [...document.querySelectorAll('#menu > button')].find((button) => button.getAttribute('aria-label') === name).getBoundingClientRect();
+        return { x: left + width / 2, y: top + height / 2 };
+      }, option);
+      await page.mouse.move(x, y);
+      await page.waitForTimeout(60);
+      if (await lit() !== 'option') throw new Error(`the mouse on the options lit up ${await lit()}`);
+    };
+    const away = async (to) => {
+      await page.mouse.move(5, to);
+      await page.waitForTimeout(60);
+      await dark('the mouse moved beside the buttons');
+    };
+    for (const name of ['Enter', 'Space']) {
+      await rest();
+      await key(name);
+      await expect(`${name} with the mouse on another button`, ([now, on]) => now === 'title' && on === start);
+      if (await lit() !== 'new') throw new Error(`${name} with the mouse on another button lit up ${await lit()}`);
+      await away(name === 'Enter' ? 13 : 17);
+    }
+    await rest();
+    await key(kind === 'webkit' ? 'Alt+Tab' : 'Tab'); // it takes the light with it, as the arrows do
+    await expect('Tab with the mouse on another button', ([now, on]) => now === 'title' && on !== start && on !== option);
+    if (await lit() !== 'load') throw new Error(`Tab with the mouse on another button lit up ${await lit()}`);
+    await key(kind === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab');
+    await away(21);
     await key('ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown');
     await expect('down to the options', ([, name]) => name === option);
     await shot('keys_title');

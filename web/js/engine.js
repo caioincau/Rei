@@ -536,7 +536,7 @@ export class Engine {
   *op5a(register, n) { this.#registers[register] = this.state.values[n] ?? 0; }
   *op5b(n, value) { this.state.values[n] = value; }
   *op5c(register, other) { this.#registers[register] = this.state.values[this.#registers[other]] ?? 0; }
-  *op5d(register, other) { this.state.values[this.#registers[other]] = this.#registers[register]; }
+  *op5d(register, other) { this.state.values[this.#registers[register]] = this.#registers[other]; }
 
   *op63() { this.state.clearChanges(); }
   *op64(stat, _, a, b) { this.state.changes[stat] += b - this.#below(Math.abs(b - a) + 1); }
@@ -583,6 +583,7 @@ export class Engine {
   *op93(month, day) { this.state.setDate(month, day); }
   *op92(girl) {
     this.state = this.newState(GIRLS[girl]);
+    this.#registers[R.weekday] = 0; // a story begins as on a Sunday, whatever day a game was left on for this one
     this.log = [];
     this.#words.fill(null);
   }
@@ -1267,6 +1268,7 @@ export class Engine {
     this.#registers[R.saved] = saved ? 1 : 0;
     if (!saved) return false;
     this.state = this.newState(saved.girl, saved);
+    this.#registers[R.weekday] = this.state.weekday; // the pause menu loads on any day of the game it leaves
     this.log = [];
     this.#savedOn = this.#today();
     this.#hide();
