@@ -68,7 +68,18 @@
   </noscript>
 
   <!-- In front of the game: its title screen, and below it what there is to know. -->
-  <img class="sky" src="picture:pc_tit01" alt="" width="800" height="600" fetchpriority="high">
+  <script>
+    // Behind it one of these at random, another at each visit. Only that one is fetched.
+    {
+      const skies = [
+        "picture:pc_tit01", "picture:h068", "picture:h065", "picture:h018", "picture:h017", "picture:h001", "picture:h052",
+        "picture:ab061", "picture:h057", "picture:ab021", "picture:ad034", "picture:ae023", "picture:ae081",
+      ];
+      const sky = Object.assign(new Image(800, 600), { className: 'sky', alt: '', fetchPriority: 'high' });
+      sky.src = skies[Math.floor(Math.random() * skies.length)];
+      document.currentScript.before(sky);
+    }
+  </script>
   <div id="start" class="front" hidden>
     <header class="title">
       <h1>
