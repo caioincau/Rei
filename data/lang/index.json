@@ -36,6 +36,19 @@
       "font": "\"Helvetica Neue\", Arial, \"Noto Sans\"",
       "complete": true,
       "rest": "en"
+    },
+    {
+      "id": "pt",
+      "label": "Português (BR)",
+      "parts": [
+        "ui",
+        "story",
+        "ds",
+        "quiz"
+      ],
+      "font": "\"Helvetica Neue\", Arial, \"Noto Sans\"",
+      "complete": true,
+      "rest": "en"
     }
   ]
 }

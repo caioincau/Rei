@@ -29,6 +29,8 @@ electronLanguages:
   - en-US
   - es
   - ja
+  - pt-BR
+  - pt
 
 win:
   target:

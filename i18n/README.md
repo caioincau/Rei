@@ -8,7 +8,7 @@ The files here are for translators. The game itself reads `data/lang/`.
 
 Run step 1 again whenever you like. It keeps your work, fills in lines that come up again elsewhere, and tells you if the Japanese of a translated line has changed.
 
-**English and Spanish:** the style guides and glossaries are in `notes/english_style.md` and `notes/spanish_style.md`.
+**English, Spanish and Portuguese:** the style guides and glossaries are in `notes/english_style.md`, `notes/spanish_style.md` and `notes/portuguese_style.md`.
 
 | File | Holds |
 |---|---|
@@ -30,7 +30,7 @@ Run step 1 again whenever you like. It keeps your work, fills in lines that come
 `ru_pc_seed.json` holds 6,426 lines from the Russian PC version, matched to this game's lines. The files for `ru` start with them. Their style is loose and there are typing errors, so treat them as a draft. Asuka's route, the quiz and most menus have no Russian yet.
 
 ## What a translation lacks
-The game shows the Japanese for lines without a translation, and the Japanese lettering in pictures. To take both from another language, name it in the entry in `data/lang/index.json`. Spanish has a complete script and uses `"rest": "en"` for pictures with English lettering.
+The game shows the Japanese for lines without a translation, and the Japanese lettering in pictures. To take both from another language, name it in the entry in `data/lang/index.json`. Spanish and Portuguese have a complete script and use `"rest": "en"` for pictures with English lettering.
 
 ## Fonts
 A new language gets a font that covers Latin, Greek and Cyrillic letters. For others, such as Korean or Chinese, change `font` in `data/lang/index.json`.
