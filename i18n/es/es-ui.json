@@ -277,7 +277,7 @@
 "ui:front.ds.options":["設定で選べるセリフ、オープニング、戦闘画面と「魂のルフラン」","Sus textos, su introducción, su vista de batalla y \"Soul's Refrain\", todo a elegir en Opciones"],
 "ui:front.ds.alt":["クイズの問題と四つの答え、時間の表示、参加者のシンジ。","Una pregunta de la trivia con cuatro respuestas, el reloj y Shinji como miembro del equipo."],
 "ui:front.all":["合わせると","Todo junto"],
-"ui:front.all.text":["アイテム113個、アルバムの絵217枚、エンディング68本とPC版の14本。文章は日本語、英語、スペイン語で読めます。音声は日本語です。","113 objetos, un álbum de 217 imágenes y 68 finales, más los 14 de la versión de PC. Se puede leer en japonés, inglés o español. Las voces están en japonés."],
+"ui:front.all.text":["アイテム113個、アルバムの絵217枚、エンディング68本とPC版の14本。文章は日本語、英語、スペイン語、ポルトガル語で読めます。音声は日本語です。","113 objetos, un álbum de 217 imágenes y 68 finales, más los 14 de la versión de PC. Se puede leer en japonés, inglés, español o portugués. Las voces están en japonés."],
 "ui:front.built":["どうやって作ったか","Cómo se hizo"],
 "ui:front.built.read":["絵、音、ムービー、シナリオは三つの版から取り出しました。PS2版とDS版の物語は155種類の命令で書かれていて、ほかで動かすには、その一つ一つの働きを調べる必要がありました。","Las imágenes, el sonido, los videos y los guiones se extrajeron de las tres versiones. En PlayStation 2 y en DS, la historia está escrita con 155 tipos de instrucciones, y hubo que descifrarlos uno por uno para que funcionara en otro lugar."],
 "ui:front.built.match":["次に、三つの版を比べました。PC版とPS2版に同じ絵があるときは、鮮明なほうを使っています。PC版の音声は元のセリフに合わせ、DS版の新しい場面と文章も物語の中に入れました。","Después se compararon las tres. Cuando PC y PlayStation 2 tienen la misma imagen, ves la más nítida. Las grabaciones de PC se emparejaron con sus líneas, y las escenas y los textos nuevos de DS se colocaron en su lugar."],
